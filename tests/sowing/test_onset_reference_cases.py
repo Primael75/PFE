@@ -11,7 +11,14 @@ from datetime import date
 
 import pytest
 
-from agritech.sowing.onset import OnsetCriterion, OnsetDay, season_onset
+pytest.importorskip("xclim")
+
+from agritech.sowing.onset import (
+    IncompleteSeries,
+    OnsetCriterion,
+    OnsetDay,
+    season_onset,
+)
 
 YEAR = 2001  # not a leap year: day indexes match the hand counts
 FIRST_DAY = date(YEAR, 1, 1)
@@ -154,4 +161,20 @@ def test_series_starting_after_the_search_start_is_rejected():
 def test_candidate_without_a_full_check_period_is_not_judged():
     # Rain on 1-3 May but the series stops on 20 May: the 30-day check is incomplete.
     rain = series([(d(1, 5), 25.0)])[: (d(21, 5) - FIRST_DAY).days]
-    assert season_onset(rain, FIRST_DAY, SIVAKUMAR) is None
+    with pytest.raises(IncompleteSeries):
+        season_onset(rain, FIRST_DAY, SIVAKUMAR)
+
+
+def test_onset_found_before_the_end_of_a_partial_year():
+    # S01 stopped on 31 July: 23 May and its 30-day check are fully observed.
+    rains, _ = CASES["S01 reference season, Kandi 1999 rhythm"]
+    rain = series(rains)[: (d(1, 8) - FIRST_DAY).days]
+    assert season_onset(rain, FIRST_DAY, SIVAKUMAR) == d(23, 5)
+
+
+def test_threshold_reached_exactly():
+    # 1-3 May = 10 + 5 + 5 = 20.0 mm: "at least 20 mm" includes 20.
+    rains = [(d(1, 5), 10.0), (d(2, 5), 5.0), (d(3, 5), 5.0)] + every(
+        d(4, 5), 2, 90, 15.0
+    )
+    assert season_onset(series(rains), FIRST_DAY, SIVAKUMAR) == d(1, 5)
