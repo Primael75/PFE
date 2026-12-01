@@ -54,3 +54,11 @@ libraries loaded dynamically, some under weak copyleft: GEOS and libiconv
 links to them directly. Whether dynamically loaded LGPL libraries fit the
 licence policy is left to ADR-0005, still a draft. Fallback if refused:
 tifffile and imagecodecs (BSD-3-Clause), which read the same values.
+## External tools
+
+Run as separate programs to build documents; not installed by uv and not
+imported by our code.
+
+| Tool | Version | Licence | Category | Reason |
+| --- | --- | --- | --- | --- |
+| PlantUML, MIT build (`net.sourceforge.plantuml:plantuml-mit`) | 1.2026.10 | MIT | Permissive | Export the UML diagrams of `docs/uml/` (`scripts/render_uml.py`); the default PlantUML build is GPL, so only the MIT build is used |
