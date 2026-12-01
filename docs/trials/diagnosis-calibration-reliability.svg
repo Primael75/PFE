@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="480" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="50" y="50" width="360" height="360" fill="none" stroke="#999"/>
+<line x1="50" y1="410" x2="410" y2="50" stroke="#999" stroke-dasharray="4 4"/>
+<text x="50" y="30" font-size="14">Reliability on the check half (dashed line: honest model)</text>
+<text x="50" y="426" text-anchor="middle">0.0</text>
+<text x="44" y="414" text-anchor="end">0.0</text>
+<text x="122" y="426" text-anchor="middle">0.2</text>
+<text x="44" y="342" text-anchor="end">0.2</text>
+<text x="194" y="426" text-anchor="middle">0.4</text>
+<text x="44" y="270" text-anchor="end">0.4</text>
+<text x="266" y="426" text-anchor="middle">0.6</text>
+<text x="44" y="198" text-anchor="end">0.6</text>
+<text x="338" y="426" text-anchor="middle">0.8</text>
+<text x="44" y="126" text-anchor="end">0.8</text>
+<text x="410" y="426" text-anchor="middle">1.0</text>
+<text x="44" y="54" text-anchor="end">1.0</text>
+<text x="230.0" y="444" text-anchor="middle">Confidence given by the model</text>
+<text x="14" y="230.0" text-anchor="middle" transform="rotate(-90 14 230.0)">Share of right answers</text>
+<polyline points="110.9,374.0 145.5,269.5 177.5,208.3 212.2,198.2 248.4,136.3 284.0,112.4 320.8,77.0 357.5,76.1 394.9,55.1" fill="none" stroke="#c0392b" stroke-width="2"/>
+<circle cx="110.9" cy="374.0" r="3" fill="#c0392b"/>
+<circle cx="145.5" cy="269.5" r="3" fill="#c0392b"/>
+<circle cx="177.5" cy="208.3" r="3" fill="#c0392b"/>
+<circle cx="212.2" cy="198.2" r="3" fill="#c0392b"/>
+<circle cx="248.4" cy="136.3" r="3" fill="#c0392b"/>
+<circle cx="284.0" cy="112.4" r="3" fill="#c0392b"/>
+<circle cx="320.8" cy="77.0" r="3" fill="#c0392b"/>
+<circle cx="357.5" cy="76.1" r="3" fill="#c0392b"/>
+<circle cx="394.9" cy="55.1" r="3" fill="#c0392b"/>
+<line x1="270" y1="376" x2="290" y2="376" stroke="#c0392b" stroke-width="2"/>
+<text x="296" y="380">before calibration</text>
+<polyline points="115.2,410.0 143.7,290.0 180.9,282.0 215.2,217.7 245.9,191.4 284.7,160.2 320.4,139.0 357.6,99.0 400.7,61.8" fill="none" stroke="#2471a3" stroke-width="2"/>
+<circle cx="115.2" cy="410.0" r="3" fill="#2471a3"/>
+<circle cx="143.7" cy="290.0" r="3" fill="#2471a3"/>
+<circle cx="180.9" cy="282.0" r="3" fill="#2471a3"/>
+<circle cx="215.2" cy="217.7" r="3" fill="#2471a3"/>
+<circle cx="245.9" cy="191.4" r="3" fill="#2471a3"/>
+<circle cx="284.7" cy="160.2" r="3" fill="#2471a3"/>
+<circle cx="320.4" cy="139.0" r="3" fill="#2471a3"/>
+<circle cx="357.6" cy="99.0" r="3" fill="#2471a3"/>
+<circle cx="400.7" cy="61.8" r="3" fill="#2471a3"/>
+<line x1="270" y1="394" x2="290" y2="394" stroke="#2471a3" stroke-width="2"/>
+<text x="296" y="398">after calibration</text>
+</svg>
