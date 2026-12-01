@@ -1,0 +1,41 @@
+' Style commun des diagrammes du Livrable 2 : polices lisibles une fois
+' le diagramme réduit à la largeur d'une page A4 (consigne du livrable).
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam titleFontSize 20
+skinparam packageFontSize 17
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #333333
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+skinparam actor {
+  BorderColor #333333
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+  AttributeFontSize 14
+}
+skinparam note {
+  BackgroundColor #FFF8DC
+  BorderColor #999999
+  FontSize 14
+}
+hide circle
+skinparam classAttributeIconSize 0
+hide empty methods
+hide empty fields
+' Statut de chaque classe dans le dépôt (pre-integration, 1er décembre 2026) :
+' implémenté = fusionné ; en revue = PR ouverte ; prévu = carte Jira ou CDC.
+skinparam class {
+  BackgroundColor<<en revue>> #DDEEFF
+  BackgroundColor<<prévu>> #EEEEEE
+  BorderStyle<<prévu>> dashed
+  BackgroundColor<<exploratoire>> #F3E8FF
+  BorderStyle<<exploratoire>> dashed
+  BackgroundColor<<externe>> #E8F5E9
+}
