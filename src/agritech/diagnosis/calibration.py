@@ -205,15 +205,23 @@ def reliability_svg(before: list[dict], after: list[dict]) -> str:
         return f"{pad + conf * size:.1f},{pad + (1 - acc) * size:.1f}"
 
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size + 2 * pad}" '
-        f'height="{size + 2 * pad + 20}" font-family="sans-serif" font-size="12">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{size + 2 * pad}" '
+            f'height="{size + 2 * pad + 20}" font-family="sans-serif" font-size="12">'
+        ),
         '<rect width="100%" height="100%" fill="white"/>',
-        f'<rect x="{pad}" y="{pad}" width="{size}" height="{size}" '
-        'fill="none" stroke="#999"/>',
-        f'<line x1="{pad}" y1="{pad + size}" x2="{pad + size}" y2="{pad}" '
-        'stroke="#999" stroke-dasharray="4 4"/>',
-        f'<text x="{pad}" y="{pad - 20}" font-size="14">'
-        "Reliability on the check half (dashed line: honest model)</text>",
+        (
+            f'<rect x="{pad}" y="{pad}" width="{size}" height="{size}" '
+            'fill="none" stroke="#999"/>'
+        ),
+        (
+            f'<line x1="{pad}" y1="{pad + size}" x2="{pad + size}" y2="{pad}" '
+            'stroke="#999" stroke-dasharray="4 4"/>'
+        ),
+        (
+            f'<text x="{pad}" y="{pad - 20}" font-size="14">'
+            "Reliability on the check half (dashed line: honest model)</text>"
+        ),
     ]
     for k in range(0, 11, 2):
         v = k / 10
@@ -270,8 +278,10 @@ def summary_markdown(result: dict, before: list[dict], after: list[dict]) -> str
         f"| Temperature T | {result['temperature']:.4f} |",
         f'| Threshold ("uncertain" below) | {result["threshold"]:.4f} |',
         f"| Rule (EF-16) | given diagnoses right >= {pct(result['target_accuracy'])} |",
-        f"| Validation photos, fit half / check half | {fit['photos']} / "
-        f"{check['photos']} |",
+        (
+            f"| Validation photos, fit half / check half | {fit['photos']} / "
+            f"{check['photos']} |"
+        ),
         f"| Model (sha256) | `{result['model_sha256'][:16]}…` |",
         f"| val.csv (sha256) | `{result['val_csv_sha256'][:16]}…` |",
         "",
@@ -280,12 +290,16 @@ def summary_markdown(result: dict, before: list[dict], after: list[dict]) -> str
         f"| Accuracy, all photos (unchanged by T) | {pct(check['accuracy_all'])} |",
         f"| Right among the diagnoses given | {pct(check['accuracy_given'])} |",
         f'| Share of "uncertain" answers | {pct(check["share_uncertain"])} |',
-        f"| Calibration error (ECE), before / after | {check['ece_before']:.3f} / "
-        f"{check['ece_after']:.3f} |",
+        (
+            f"| Calibration error (ECE), before / after | {check['ece_before']:.3f} / "
+            f"{check['ece_after']:.3f} |"
+        ),
         f"| Rule met on the check half | {'yes' if check['meets_target'] else 'no'} |",
         "",
-        "| Confidence band | Before: photos | Before: confidence / right | "
-        "After: photos | After: confidence / right |",
+        (
+            "| Confidence band | Before: photos | Before: confidence / right | "
+            "After: photos | After: confidence / right |"
+        ),
         "| --- | ---: | --- | ---: | --- |",
     ]
     for b, a in zip(before, after, strict=True):
