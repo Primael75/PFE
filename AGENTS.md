@@ -107,14 +107,33 @@ Unit tests run offline: no network access and no paid language-model calls.
   contract, new dependency, change crossing two axes): first present what will
   be built, which files change and which tests are added. Wait for
   confirmation before writing code.
-- One branch per task, created from an up-to-date `main`. Never commit to
-  `main` directly; the branch is protected.
+- One branch per task, named as in the sprint plan, created from an
+  up-to-date `pre-integration`. Never commit to `pre-integration` or `main`
+  directly; both branches are protected.
 - One commit per logical change, using Conventional Commits:
   `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `ci:`, `chore:`.
 - Pull request title: `<type>: <short title>`. The description states the
   problem, the change and how it was verified.
-- Pull requests are squash-merged; delete the branch afterwards.
 - Never force-push and never skip hooks (`--no-verify`).
+
+### Validation circuit
+
+```
+task branch --PR, squash--> pre-integration --PR, merge commit--> main
+             approved by Kadidiatou            approved by Messan, end of sprint
+```
+
+- Every pull request targets `pre-integration`
+  (`gh pr create --base pre-integration`). No pull request goes directly to
+  `main`.
+- A pull request enters `pre-integration` only with a green CI
+  (`verification`) and one approval; it is squash-merged, so each task is one
+  commit, and the branch is deleted afterwards.
+- At the end of the sprint, one pull request from `pre-integration` to `main`,
+  opened by the project manager, approved by Messan, merged with a merge
+  commit to keep the history task by task.
+- The author of a pull request cannot approve it.
+- The validation procedure is in `docs/process/validation.md`.
 
 ## Code style
 
