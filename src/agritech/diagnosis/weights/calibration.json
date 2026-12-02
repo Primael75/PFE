@@ -1,0 +1,30 @@
+{
+ "temperature": 0.6963470413622891,
+ "threshold": 0.6547177288820708,
+ "rule": "EF-16: given diagnoses right >= target on the validation split",
+ "target_accuracy": 0.9,
+ "date": "2026-12-01",
+ "model_sha256": "da24a99f6d601c9783289f0ebb83ed6ae2515a284e7f223a49247b67d178b551",
+ "val_csv_sha256": "8f0c7c591e6972ebbda50e14efa17d19c503e73667fcb66ad49e4efde7ce807a",
+ "split": {
+  "method": "val.csv in two halves, per class, near-duplicate groups whole",
+  "seed": 42
+ },
+ "fit_half": {
+  "photos": 1829,
+  "diagnoses_given": 1462,
+  "share_uncertain": 0.2007,
+  "accuracy_given": 0.9001,
+  "accuracy_all": 0.8239
+ },
+ "check_half": {
+  "photos": 1827,
+  "diagnoses_given": 1465,
+  "share_uncertain": 0.1981,
+  "accuracy_given": 0.9154,
+  "accuracy_all": 0.844,
+  "ece_before": 0.1135,
+  "ece_after": 0.0178,
+  "meets_target": true
+ }
+}
