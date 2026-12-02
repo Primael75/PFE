@@ -1,0 +1,52 @@
+# EcoCrop requirements of the four project crops (task KD3, sprint 2).
+#
+# Read by the crop suitability tool of team 1 (task A4, sprint 3). Values are
+# copied from the FAO EcoCrop data sheets, one record per crop, checked on
+# 2026-12-02. Each value is also in docs/data/ecocrop-parameters.md with its
+# source: change both together. Ids match the crops of config/zones/.
+#
+# EcoCrop gives, for each factor, an absolute range (the crop survives) and an
+# optimal range (the crop grows best): absolute_min <= optimal_min <=
+# optimal_max <= absolute_max. Temperature is the mean temperature during the
+# growing season, rainfall the annual total as EcoCrop labels it.
+
+source:
+  name: FAO EcoCrop database
+  url: https://ecocrop.apps.fao.org/ecocrop/srv/en/home
+  checked: 2026-12-02
+  sheet: docs/data/ecocrop-parameters.md
+
+crops:
+  maize:
+    scientific_name: Zea mays
+    ecocrop_id: 2175
+    url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2175
+    temperature_c: {absolute_min: 10, optimal_min: 18, optimal_max: 33, absolute_max: 47}
+    rainfall_mm: {absolute_min: 400, optimal_min: 600, optimal_max: 1200, absolute_max: 1800}
+    soil_ph: {absolute_min: 4.5, optimal_min: 5.0, optimal_max: 7.0, absolute_max: 8.5}
+    cycle_days: {min: 65, max: 365}
+  sorghum:
+    scientific_name: Sorghum bicolor
+    ecocrop_id: 48747
+    url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=48747
+    temperature_c: {absolute_min: 8, optimal_min: 22, optimal_max: 35, absolute_max: 40}
+    # Narrow range: see "Limits" in the data sheet before using it.
+    rainfall_mm: {absolute_min: 300, optimal_min: 400, optimal_max: 600, absolute_max: 700}
+    soil_ph: {absolute_min: 5.0, optimal_min: 5.5, optimal_max: 7.5, absolute_max: 8.0}
+    cycle_days: {min: 90, max: 300}
+  cassava:
+    scientific_name: Manihot esculenta
+    ecocrop_id: 1420
+    url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1420
+    temperature_c: {absolute_min: 10, optimal_min: 20, optimal_max: 29, absolute_max: 35}
+    rainfall_mm: {absolute_min: 500, optimal_min: 1000, optimal_max: 1500, absolute_max: 5000}
+    soil_ph: {absolute_min: 4.0, optimal_min: 5.5, optimal_max: 8.0, absolute_max: 9.0}
+    cycle_days: {min: 180, max: 365}
+  cowpea:
+    scientific_name: Vigna unguiculata ssp. unguiculata
+    ecocrop_id: 10835
+    url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=10835
+    temperature_c: {absolute_min: 10, optimal_min: 20, optimal_max: 35, absolute_max: 40}
+    rainfall_mm: {absolute_min: 400, optimal_min: 600, optimal_max: 1500, absolute_max: 4100}
+    soil_ph: {absolute_min: 4.3, optimal_min: 5.5, optimal_max: 7.5, absolute_max: 8.8}
+    cycle_days: {min: 60, max: 240}
