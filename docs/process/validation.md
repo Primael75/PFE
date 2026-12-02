@@ -8,7 +8,7 @@ it, and every verdict leaves a trace that a jury can read again.
 
 ## 1. The validation circuit
 
-1. The author creates the branch named in the sprint plan, from an up-to-date `main`.
+1. The author creates the branch named in the sprint plan, from an up-to-date `pre-integration`.
 2. The author opens a pull request from that branch to `pre-integration`.
 3. The author moves the Jira ticket to "En validation".
 4. The validator applies sections 2 to 6 below, then posts the verdict (section 7).
