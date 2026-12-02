@@ -1,0 +1,168 @@
+@startuml classes-1-domaine
+' Livrable 2 - diagramme de classes (1/3) : modèle du domaine.
+' Noms de classes et d'attributs = ceux du code (anglais, AGENTS.md) ; les
+' classes « prévu » viennent du README de core et des cartes Jira.
+!include style.iuml
+title Diagramme de classes 1/3 - Modèle du domaine : profil de zone, lieux, observations, interventions
+
+legend top right
+  Fond blanc : implémenté (pre-integration)
+  Fond bleu : en revue (PR ouverte)
+  Fond gris, pointillés : prévu
+  Fond violet : axe exploratoire
+  + public  - privé  # protégé
+endlegend
+
+package "Format commun de sortie des outils (EF-06)" {
+  class SourcedValue {
+    + value : float | str
+    + unit : str
+    + as_of : date
+    + uncertainty : Interval | Probability [0..1]
+  }
+  class Source {
+    + name : str
+    + url : str [0..1]
+  }
+  class Interval {
+    + low : float
+    + high : float
+    + check_bounds() : Interval
+  }
+  class ForecastValue <<en revue>> {
+    + variable : str
+  }
+  SourcedValue "*" *-- "1" Source : source >
+  SourcedValue *-- "0..1" Interval : incertitude >
+  SourcedValue <|-- ForecastValue
+}
+
+package "Profil de zone (EF-01)" {
+  class ZoneProfile {
+    + id : str
+    + communes : tuple[str]
+    + rainfall_file_pattern : str
+    + boundaries_file : str
+    + find_commune(name : str) : str [0..1]
+    + rainfall_file(year : int) : str
+  }
+  class OnsetCriterion {
+    + name : str
+    + reference : str
+    + search_from : MonthDay
+    + search_to : MonthDay
+    + window_days : int
+    + window_threshold_mm : float
+    + check_days : int
+    + max_dry_spell_days : int
+    + wet_day_mm : float
+    + onset_day : OnsetDay
+  }
+  enum OnsetDay <<enumeration>> {
+    FIRST_DAY_OF_WINDOW
+    THRESHOLD_DAY
+  }
+  class Crop <<prévu>> {
+    + id : str
+    + name_fr : str
+    + scientific_name : str
+    + water_need_mm : Interval
+    + cycle_days : int
+    + optimal_ph : Interval
+  }
+  class PriceSettings <<en revue>> {
+    + zone : str
+    + departments : frozenset[str]
+    + file : str
+    + products : dict
+    + commodity(product : str, variety : str [0..1]) : str
+  }
+  ZoneProfile "1" *-- "1" OnsetCriterion : critère de démarrage >
+  ZoneProfile "1" *-- "1..*" Crop : cultures >
+  ZoneProfile "1" *-- "0..1" PriceSettings : marchés >
+  OnsetCriterion --> "1" OnsetDay
+}
+
+package "Lieux" {
+  abstract class Place <<prévu>> {
+    # name : str
+  }
+  class Commune <<prévu>> {
+    + department : str
+  }
+  class Market <<prévu>> {
+    + commodity_ids : list[str]
+  }
+  class Point <<prévu>> {
+    + latitude : float
+    + longitude : float
+  }
+  Place <|-- Commune
+  Place <|-- Market
+  Place <|-- Point
+  Market "*" --> "1" Commune : situé dans >
+}
+
+package "Observations (chacune avec sa provenance)" {
+  abstract class Observation <<prévu>> {
+    # day : date
+  }
+  class CommuneDay {
+    + rain_mm : float [0..1]
+    + valid_pixels : int
+  }
+  class PriceRow {
+    + commodity : str
+    + price_type : str
+    + unit : str
+    + price : float
+  }
+  class SoilValue {
+    + property : str
+    + depth_cm : str
+    + value : float | str [0..1]
+    + unit : str
+    + low : float [0..1]
+    + high : float [0..1]
+  }
+  class Photo <<prévu>> {
+    + document_uid : str
+  }
+  Observation <|-- CommuneDay
+  Observation <|-- PriceRow
+  Observation <|-- SoilValue
+  Observation <|-- Photo
+}
+
+package "Interventions" {
+  abstract class Intervention <<prévu>> {
+    # day : date
+  }
+  class Sowing <<prévu>> {
+    + crop_id : str
+  }
+  class Sale <<prévu>> {
+    + quantity_kg : float
+    + price_xof_per_kg : float
+  }
+  class WaterSpraying <<exploratoire>> {
+    + volume_l : float
+    + has_human_authorisation : bool
+  }
+  Intervention <|-- Sowing
+  Intervention <|-- Sale
+  Intervention <|-- WaterSpraying
+}
+
+ZoneProfile "1" o-- "1..*" Commune : couvre >
+ZoneProfile "1" o-- "1..*" Source : sources >
+Observation "*" --> "1" Source : provenance >
+Observation "*" --> "1" Place : concerne >
+Intervention "*" --> "1" Place : a lieu sur >
+Sowing "*" --> "1" Crop : culture semée >
+Sale "*" --> "1" Market : vendu sur >
+
+' Mise en page : profil de zone en haut ; observations et lieux côte à côte en bas.
+OnsetDay -[hidden]down- Observation
+Observation -[hidden]right- Place
+@enduml

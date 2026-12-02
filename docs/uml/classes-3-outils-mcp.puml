@@ -1,0 +1,105 @@
+@startuml classes-3-outils-mcp
+' Livrable 2 - diagramme de classes (3/3) : serveurs d'outils MCP et adaptateurs.
+' Chaque outil MCP est une opération de son serveur, avec la signature du
+' code (pre-integration ou PR ouverte) ; {prévu} pour les cartes à venir.
+!include style.iuml
+title Diagramme de classes 3/3 - Outils MCP et adaptateurs (architecture hexagonale)
+
+legend top right
+  Fond blanc : implémenté (pre-integration)
+  Fond bleu : en revue (PR ouverte)
+  Fond vert : composant externe réutilisé
+  + public  - privé  # protégé
+endlegend
+
+package "Serveurs d'outils MCP (EF-06)" {
+  abstract class McpServer {
+    + name : str
+    + create_app() : App
+  }
+  class SowingServer {
+    + onset_date(commune : str, year : int) : ToolResult
+    + sowing_window(commune : str, day : date) : ToolResult {prévu}
+    + season_forecast(commune : str, year : int) : ToolResult {prévu}
+    + crop_suitability(latitude : float, longitude : float) : ToolResult {prévu}
+  }
+  class WeatherServer <<en revue>> {
+    + weather_forecast(latitude : float, longitude : float, days : int = 14) : ToolResult
+  }
+  class DiagnosisServer {
+    + diagnose_photo(document_uid : str) : ToolResult
+  }
+  class MarketsServer <<en revue>> {
+    + market_prices(market, product, zone, variety, start, end) : ToolResult
+    + price_forecast(market : str, product : str) : ToolResult {prévu}
+    + net_price(product : str, option : str) : ToolResult {prévu}
+    + check_price(product : str, price : float, market : str) : ToolResult {prévu}
+  }
+  class MavlinkMcpServer <<externe>> {
+    + readonly : bool = true
+    + get_telemetry() : ToolResult
+    + get_flight_mode() : ToolResult
+    + get_connection_status() : ToolResult
+  }
+  McpServer <|-- SowingServer
+  McpServer <|-- WeatherServer
+  McpServer <|-- DiagnosisServer
+  McpServer <|-- MarketsServer
+  McpServer <|-- MavlinkMcpServer
+}
+
+package "Ports et adaptateurs (sources externes remplaçables)" {
+  interface Classifier <<interface>> {
+    + name : str
+    + threshold : float [0..1]
+    + probabilities(photo : bytes) : dict [0..1]
+  }
+  class TorchClassifier {
+    + classes : list[str]
+    - temperature : float
+    - network : Module
+  }
+  interface PhotoSource <<interface>> {
+    + fetch(document_uid, authorization, grant) : bytes [0..1]
+  }
+  class KnowledgeFlowPhotoSource {
+    - base_url : str
+  }
+  class DirectoryPhotoSource {
+    - root : Path
+  }
+  class OpenMeteoClient <<en revue>> {
+    + api_calls : int
+    - cache_seconds : float
+    - cache : dict
+    + forecast(latitude, longitude, days) : list[ForecastValue]
+  }
+  class IsdaSoilClient {
+    - credentials : dict
+    - token : str [0..1]
+    + fetch(lat, lon, depth_cm, name) : dict
+  }
+  Classifier <|.. TorchClassifier
+  PhotoSource <|.. KnowledgeFlowPhotoSource
+  PhotoSource <|.. DirectoryPhotoSource
+}
+
+class ZoneProfile <<voir diagramme 1/3>>
+class SourcedValue <<voir diagramme 1/3>>
+
+SowingServer "1" --> "1" ZoneProfile : lit >
+SowingServer ..> IsdaSoilClient : utilise {prévu} >
+WeatherServer "1" *-- "1" OpenMeteoClient
+DiagnosisServer "1" --> "1" Classifier
+DiagnosisServer "1" --> "1" PhotoSource
+McpServer ..> SourcedValue : renvoie >
+
+' Mise en page : deux rangées de serveurs, adaptateurs en dessous.
+SowingServer -[hidden]down- MarketsServer
+WeatherServer -[hidden]down- DiagnosisServer
+
+note right of MavlinkMcpServer
+  hieutachi/mavlink-mcp (MIT), essai MD3 :
+  lecture seule, 8 outils d'action refusés
+end note
+@enduml

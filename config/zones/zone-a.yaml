@@ -105,6 +105,8 @@ sources:
     resolution_deg: 0.05
     period: 1981-2025
     sheet: docs/data/chirps.md
+    # One GeoTIFF per year in AGRITECH_CHIRPS_DIR (Earth Engine export).
+    file_pattern: chirps_v3_benin_{year}.tif
   soil:
     name: iSDAsoil v2 (iSDA)
     url: https://www.isda-africa.com/isdasoil/
@@ -115,3 +117,5 @@ sources:
     name: geoBoundaries gbOpen BEN ADM2
     url: https://www.geoboundaries.org/api/current/gbOpen/BEN/ADM2/
     licence: Public Domain
+    # In AGRITECH_BOUNDARIES_DIR; communes are matched on shapeName.
+    file: geoBoundaries-BEN-ADM2.geojson

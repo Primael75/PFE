@@ -1,0 +1,87 @@
+@startuml classes-2-agents
+' Livrable 2 - diagramme de classes (2/3) : agents, conversation et pilotage.
+' Les agents tournent dans Fred (ADR-0001) ; coordinateur = agent Graph et
+' passerelle LiteLLM (ADR-0002) ; journal des appels = carte Jira M5 (ENF-13).
+!include style.iuml
+title Diagramme de classes 2/3 - Agents, conversation et pilotage
+
+legend top right
+  Fond blanc : implémenté (pre-integration)
+  Fond gris, pointillés : prévu
+  Fond violet : axe exploratoire
+  + public  - privé  # protégé
+endlegend
+
+package "Agents (exécutés par Fred)" {
+  abstract class Agent <<prévu>> {
+    # name : str
+    # model_profile : str
+    + answer(question : Question) : Answer
+  }
+  class CoordinatorAgent <<prévu>> {
+    - routing_node : str
+    + route(question : Question) : list[Agent]
+  }
+  class SowingAgent <<prévu>>
+  class DiagnosisAgent <<prévu>>
+  class MarketsAgent <<prévu>>
+  class EmbeddedAgent <<exploratoire>>
+  Agent <|-- CoordinatorAgent
+  Agent <|-- SowingAgent
+  Agent <|-- DiagnosisAgent
+  Agent <|-- MarketsAgent
+  Agent <|-- EmbeddedAgent
+  CoordinatorAgent "1" o-- "1..4" Agent : fait travailler >
+}
+
+package "Conversation" {
+  class Question <<prévu>> {
+    + text : str
+    + asked_at : datetime
+  }
+  class Answer <<prévu>> {
+    + text : str
+    + is_confirmed : bool
+  }
+  Answer "0..1" --> "1" Question : répond à >
+}
+
+package "Pilotage et garde-fous" {
+  class ToolCallLog <<prévu>> {
+    + question : str
+    + tools : list[str]
+    + sources : list[str]
+    + duration_s : float
+    + cost_eur : float
+  }
+  class ModelGateway <<prévu>> {
+    - provider_keys : dict
+    + monthly_cap_eur : float
+    + complete(prompt : str) : str
+  }
+}
+
+package "Documents de Fred" {
+  class PlantHealthSheet {
+    + class_id : str
+    + crop : str
+    + display_name_fr : str
+    + sources : list[str]
+  }
+}
+
+class SourcedValue <<voir diagramme 1/3>>
+class McpServer <<voir diagramme 3/3>>
+
+Agent "*" --> "1" ModelGateway : modèle de langage >
+Agent "1" --> "*" ToolCallLog : journalise >
+Agent ..> Answer : produit >
+Answer "*" o-- "0..*" SourcedValue : cite >
+Agent "*" --> "1..*" McpServer : appelle les outils >
+DiagnosisAgent "1" --> "*" PlantHealthSheet : consulte >
+
+note bottom of Answer
+  Aucun chiffre écrit par le modèle de langage :
+  chaque valeur citée vient d'un outil (EF-04)
+end note
+@enduml
