@@ -1,0 +1,79 @@
+# Data sheet: EcoCrop requirements of the project crops
+
+Owner: Kadidiatou (task KD3, sprint 2). Review: Aissata.
+Used by: the crop suitability tool of team 1 (task A4, sprint 3).
+
+| Field | Value |
+| --- | --- |
+| Source | FAO EcoCrop database: https://ecocrop.apps.fao.org/ecocrop/srv/en/home |
+| Records | One data sheet per crop, listed below |
+| Checked on | 2026-12-02 |
+| Machine-readable copy | `config/crops/ecocrop.yaml` (same values) |
+| Licence | To confirm on the FAO terms of use before the tool is served (ENF-11) |
+
+## What EcoCrop gives
+
+For each factor, EcoCrop gives two ranges:
+
+- **absolute**: outside it, the crop does not survive;
+- **optimal**: inside it, the crop grows best.
+
+Temperature is the mean temperature during the growing season, in °C.
+Rainfall is the total that EcoCrop labels "annual", in mm. Soil pH is
+measured in water. The crop cycle is the number of days from sowing to
+harvest, for all varieties of the species.
+
+## Values
+
+| Crop | Factor | Absolute min | Optimal min | Optimal max | Absolute max | Source |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Maize (*Zea mays*) | Temperature (°C) | 10 | 18 | 33 | 47 | [EcoCrop 2175](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2175) |
+| Maize | Rainfall (mm) | 400 | 600 | 1200 | 1800 | EcoCrop 2175 |
+| Maize | Soil pH | 4.5 | 5.0 | 7.0 | 8.5 | EcoCrop 2175 |
+| Sorghum (*Sorghum bicolor*) | Temperature (°C) | 8 | 22 | 35 | 40 | [EcoCrop 48747](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=48747) |
+| Sorghum | Rainfall (mm) | 300 | 400 | 600 | 700 | EcoCrop 48747 |
+| Sorghum | Soil pH | 5.0 | 5.5 | 7.5 | 8.0 | EcoCrop 48747 |
+| Cassava (*Manihot esculenta*) | Temperature (°C) | 10 | 20 | 29 | 35 | [EcoCrop 1420](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1420) |
+| Cassava | Rainfall (mm) | 500 | 1000 | 1500 | 5000 | EcoCrop 1420 |
+| Cassava | Soil pH | 4.0 | 5.5 | 8.0 | 9.0 | EcoCrop 1420 |
+| Cowpea (*Vigna unguiculata* ssp. *unguiculata*) | Temperature (°C) | 10 | 20 | 35 | 40 | [EcoCrop 10835](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=10835) |
+| Cowpea | Rainfall (mm) | 400 | 600 | 1500 | 4100 | EcoCrop 10835 |
+| Cowpea | Soil pH | 4.3 | 5.5 | 7.5 | 8.8 | EcoCrop 10835 |
+
+## Crop cycle
+
+| Crop | Minimum (days) | Maximum (days) | Source |
+| --- | ---: | ---: | --- |
+| Maize | 65 | 365 | EcoCrop 2175 |
+| Sorghum | 90 | 300 | EcoCrop 48747 |
+| Cassava | 180 | 365 | EcoCrop 1420 |
+| Cowpea | 60 | 240 | EcoCrop 10835 |
+
+## Limits
+
+1. **Sorghum rainfall is narrow.** Record 48747 gives an absolute maximum of
+   700 mm. Applied as is, the suitability tool could rate sorghum unsuitable
+   wherever the yearly total is higher, which is likely in much of zone A.
+   EcoCrop's sweet sorghum record (1982) gives 300 to 3000 mm. Before A4
+   uses this value, team 1 compares it with the CHIRPS totals of zone A and
+   decides: keep it, take another record, or use growing-season rainfall.
+2. **Species, not varieties.** The ranges cover every variety of a species:
+   the maize cycle runs from 65 to 365 days. The local varieties of northern
+   Benin are shorter; the season length in `config/zones/zone-a.yaml`
+   (`cycle_days`, FAO crop information sheets) stays the reference for the
+   sowing window.
+3. **Two sources for pH.** The zone profile already holds an `optimal_ph`
+   per crop from other FAO sheets (for example 5.5 to 7.5 for maize, against
+   5.0 to 7.0 here). A4 must use one of them and say which.
+4. **"Annual" rainfall.** EcoCrop labels its rainfall annual; with a single
+   rainy season, as in zone A, the annual total and the season total are
+   close, but not equal.
+5. **Licence.** The terms of use of the EcoCrop data are not checked yet:
+   to do before the tool is served (ENF-11).
+
+## How to check a value
+
+Open the data sheet link of the crop, section "Ecology" for temperature,
+rainfall and pH, section "Cultivation" for the crop cycle. The YAML file
+must hold the same numbers: `tests/config/test_ecocrop.py` checks its
+structure and the order of the ranges.
