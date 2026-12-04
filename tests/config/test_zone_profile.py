@@ -60,9 +60,15 @@ def test_onset_criterion_is_complete(path):
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_crop_ranges_are_ordered(path):
     for crop in load(path)["crops"]:
-        for key in ("water_need_mm", "optimal_ph"):
-            low, high = crop[key]
-            assert low <= high, f"{crop['id']} {key}"
+        low, high = crop["water_need_mm"]
+        assert low <= high, f"{crop['id']} water_need_mm"
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_soil_ph_is_not_in_the_zone_profile(path):
+    # pH does not depend on the place: its single source is config/crops/ecocrop.yaml.
+    for crop in load(path)["crops"]:
+        assert "optimal_ph" not in crop, crop["id"]
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
