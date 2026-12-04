@@ -58,6 +58,29 @@ onset_criterion:
   # 2026-11-20, confirmed on 2026-11-24). The other value is threshold_day.
   onset_day: first_day_of_window
 
+# Sowing window (EF-09). Keys are read by agritech.sowing.zone_profile.
+# Start: the earlier median onset of the two methods; end: the end_percentile
+# of the onset_criterion onsets; never narrower than the gap between the two
+# medians. Risk of a date: share of reference years with a dry run of more
+# than max_dry_spell_days in the risk_days after it. 1981-2010 is the period
+# of H-A (J1 minutes), checked on 2011-2025.
+sowing_window:
+  reference_years: {first: 1981, last: 2010}
+  end_percentile: 75
+  risk_days: 30
+  max_dry_spell_days: 7
+  min_years: 20
+  # Changes from onset_criterion. ANACIM, Rapport annuel du GTP national 2022,
+  # p. 2: "pluviométrie cumulée sur 1 ou 3 jours consécutifs [...] supérieure
+  # à 20 mm au Sud et 15 mm au Nord et non suivie d'un arrêt de plus de 20
+  # jours dans les trente (30) jours qui suivent". The southern threshold:
+  # zone A lies at the latitude of southern Senegal.
+  second_onset_method:
+    name: anacim
+    reference: ANACIM (Senegal), Rapport annuel du GTP national 2022, p. 2
+    window_threshold_mm: 20
+    max_dry_spell_days: 20
+
 # Indicative FAO ranges for a crop in optimal conditions: the high end for a
 # long cycle, the low end for a short one. cycle_days gives the end of the
 # useful season (EF-10). Ids match the crop names of the markets brick.

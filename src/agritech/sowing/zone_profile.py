@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from agritech.core.tool_output import Source
 from agritech.sowing.onset import OnsetCriterion
+from agritech.sowing.window import WindowSettings
 
 DEFAULT_PROFILE = (
     Path(__file__).resolve().parents[3] / "config" / "zones" / "zone-a.yaml"
@@ -24,6 +25,7 @@ class ZoneProfile(BaseModel):
     rainfall: Source
     rainfall_file_pattern: str
     boundaries_file: str
+    sowing_window: WindowSettings
 
     def find_commune(self, name: str) -> str | None:
         """Commune as spelled in the profile, ignoring case ("kandi" -> "Kandi")."""
@@ -44,4 +46,20 @@ def load_zone_profile(path: Path = DEFAULT_PROFILE) -> ZoneProfile:
         rainfall=Source(name=rainfall["name"], url=rainfall.get("url")),
         rainfall_file_pattern=rainfall["file_pattern"],
         boundaries_file=raw["sources"]["boundaries"]["file"],
+        sowing_window=_window_settings(raw),
+    )
+
+
+def _window_settings(raw: dict) -> WindowSettings:
+    section = raw["sowing_window"]
+    # The second method is the profile criterion with a few values changed.
+    second = OnsetCriterion(**(raw["onset_criterion"] | section["second_onset_method"]))
+    return WindowSettings(
+        first_year=section["reference_years"]["first"],
+        last_year=section["reference_years"]["last"],
+        end_percentile=section["end_percentile"],
+        risk_days=section["risk_days"],
+        max_dry_spell_days=section["max_dry_spell_days"],
+        min_years=section["min_years"],
+        second_onset=second,
     )

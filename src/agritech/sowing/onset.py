@@ -90,7 +90,13 @@ def season_onset(
     if last_day.year != year:
         raise ValueError(f"series spans more than the year {year}")
 
-    found = _xclim_threshold_day(rain_mm, first_day, criterion)
+    # The year is padded with dry days to 31 December: xclim fails on a
+    # series that stops inside its search window, and any onset whose check
+    # period falls on this padding is rejected below.
+    days = (date(year, 12, 31) - first_day).days + 1
+    values = np.zeros(days)
+    values[: len(rain_mm)] = [_rain(v) for v in rain_mm]
+    found = _xclim_threshold_days(values, first_day, criterion)[0]
     if found is not None and found + timedelta(days=criterion.check_days) > last_day:
         # Accepted only on padding days: the check period is not observed yet.
         raise IncompleteSeries(
@@ -106,9 +112,40 @@ def season_onset(
                 f"rainfall ends on {last_day}, needed until {decided}"
             )
         return None
+    return _reported_day(found, criterion)
+
+
+def yearly_onsets(
+    rain_mm: Sequence[float | None], first_day: date, criterion: OnsetCriterion
+) -> dict[int, date | None]:
+    """Onset of every year of a series of whole calendar years, in one xclim call.
+
+    Same rule as `season_onset`, about thirty times faster than one call per
+    year: the sowing window needs 30 years per answer (ENF-01). Missing days
+    are handled as in `season_onset`.
+    """
+    _check_values(rain_mm)
+    last_day = first_day + timedelta(days=len(rain_mm) - 1)
+    if (first_day.month, first_day.day) != (1, 1) or (
+        last_day.month,
+        last_day.day,
+    ) != (12, 31):
+        raise ValueError(
+            f"whole calendar years expected, not {first_day} to {last_day}"
+        )
+    values = np.array([_rain(v) for v in rain_mm], dtype=float)
+    found = _xclim_threshold_days(values, first_day, criterion)
+    years = range(first_day.year, last_day.year + 1)
+    return {
+        year: None if day is None else _reported_day(day, criterion)
+        for year, day in zip(years, found, strict=True)
+    }
+
+
+def _reported_day(threshold_day: date, criterion: OnsetCriterion) -> date:
     if criterion.onset_day is OnsetDay.FIRST_DAY_OF_WINDOW:
-        return found - timedelta(days=criterion.window_days - 1)
-    return found
+        return threshold_day - timedelta(days=criterion.window_days - 1)
+    return threshold_day
 
 
 def onset_date(
@@ -155,34 +192,33 @@ def xclim_parameters(criterion: OnsetCriterion) -> dict:
     }
 
 
-def _xclim_threshold_day(
-    rain_mm: Sequence[float | None], first_day: date, criterion: OnsetCriterion
-) -> date | None:
-    # Missing days become 0 mm: nothing added to a window, and a dry day.
-    # The year is padded with dry days to 31 December: xclim fails on a
-    # series that stops inside its search window (the caller rejects any
-    # onset whose check period falls on this padding).
-    days = (date(first_day.year, 12, 31) - first_day).days + 1
-    values = np.zeros(days)
-    values[: len(rain_mm)] = [_rain(v) for v in rain_mm]
+def _xclim_threshold_days(
+    values: np.ndarray, first_day: date, criterion: OnsetCriterion
+) -> list[date | None]:
+    """Day each year's window reaches the threshold, as xclim finds it."""
     pr = xr.DataArray(
         values,
         dims="time",
-        coords={"time": pd.date_range(first_day, periods=days, freq="D")},
+        coords={"time": pd.date_range(first_day, periods=len(values), freq="D")},
         attrs={"units": "mm/d", "standard_name": "precipitation_flux"},
     )
-    # Missing days are already handled above; xclim's own check would drop
-    # a year with any gap.
+    # Missing days are already 0 mm; xclim's own check would drop a year
+    # with any gap.
     with xclim.set_options(
         check_missing="skip", data_validation="log", cf_compliance="log"
     ):
         result = rain_season(pr, **xclim_parameters(criterion), freq="YS")
     start = result[next(iter(result.data_vars))]
-    day_of_year = float(start.values[0])
-    if math.isnan(day_of_year):
-        return None
-    # xclim returns the day of the year when the window reaches the threshold.
-    return date(first_day.year, 1, 1) + timedelta(days=int(day_of_year) - 1)
+    found = []
+    for year, day_of_year in zip(
+        start["time"].dt.year.values, start.values, strict=True
+    ):
+        if math.isnan(float(day_of_year)):
+            found.append(None)
+        else:
+            # xclim returns the day of the year when the window reaches the threshold.
+            found.append(date(int(year), 1, 1) + timedelta(days=int(day_of_year) - 1))
+    return found
 
 
 def _check_values(rain_mm: Sequence[float | None]) -> None:

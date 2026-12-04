@@ -58,6 +58,23 @@ def test_onset_criterion_is_complete(path):
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_sowing_window_is_complete(path):
+    section = load(path)["sowing_window"]
+    assert set(section) == {
+        "reference_years",
+        "end_percentile",
+        "risk_days",
+        "max_dry_spell_days",
+        "min_years",
+        "second_onset_method",
+    }
+    years = section["reference_years"]
+    assert years["first"] < years["last"]
+    # The second method only changes values of the onset criterion.
+    assert set(section["second_onset_method"]) <= CRITERION_FIELDS
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_crop_ranges_are_ordered(path):
     for crop in load(path)["crops"]:
         for key in ("water_need_mm", "optimal_ph"):
