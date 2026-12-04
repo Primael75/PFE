@@ -29,6 +29,7 @@ class PriceRow:
     commodity: str
     price_type: str
     unit: str
+    currency: str
     price: float
 
 
@@ -58,6 +59,7 @@ def read_prices(path: Path) -> Iterator[PriceRow]:
                 commodity=record["commodity"],
                 price_type=record["pricetype"],
                 unit=record["unit"],
+                currency=record["currency"],
                 price=float(record["price"]),
             )
 
