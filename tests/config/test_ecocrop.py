@@ -36,5 +36,9 @@ def test_ranges_are_complete_and_ordered():
 def test_each_record_is_cited_in_the_data_sheet():
     sheet = SHEET.read_text(encoding="utf-8")
     for crop, values in load()["crops"].items():
-        assert f"EcoCrop {values['ecocrop_id']}" in sheet, crop
-        assert values["url"].endswith(f"id={values['ecocrop_id']}"), crop
+        records = [values] + (
+            [values["rainfall_record"]] if "rainfall_record" in values else []
+        )
+        for record in records:
+            assert f"EcoCrop {record['ecocrop_id']}" in sheet, crop
+            assert record["url"].endswith(f"id={record['ecocrop_id']}"), crop

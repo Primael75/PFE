@@ -31,7 +31,7 @@ harvest, for all varieties of the species.
 | Maize | Rainfall (mm) | 400 | 600 | 1200 | 1800 | EcoCrop 2175 |
 | Maize | Soil pH | 4.5 | 5.0 | 7.0 | 8.5 | EcoCrop 2175 |
 | Sorghum (*Sorghum bicolor*) | Temperature (°C) | 8 | 22 | 35 | 40 | [EcoCrop 48747](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=48747) |
-| Sorghum | Rainfall (mm) | 300 | 400 | 600 | 700 | EcoCrop 48747 |
+| Sorghum | Rainfall (mm) | 300 | 500 | 1000 | 3000 | [EcoCrop 1982](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1982), sweet sorghum (limit 1) |
 | Sorghum | Soil pH | 5.0 | 5.5 | 7.5 | 8.0 | EcoCrop 48747 |
 | Cassava (*Manihot esculenta*) | Temperature (°C) | 10 | 20 | 29 | 35 | [EcoCrop 1420](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1420) |
 | Cassava | Rainfall (mm) | 500 | 1000 | 1500 | 5000 | EcoCrop 1420 |
@@ -57,9 +57,14 @@ harvest, for all varieties of the species.
    annual total is above 700 mm in 1,214 of them (lowest 663 mm, Karimama
    1983; median 1,143 mm), and the May to October total in 1,205. Used as
    is, A4 would rate sorghum unsuitable almost everywhere. EcoCrop's sweet
-   sorghum record (1982) gives 300, 500, 1000 and 3000 mm. Decision of team
-   1: A4 does not use the rainfall of record 48747 as is, and records its
-   choice with its tests. This file stays a faithful copy of record 48747.
+   sorghum record (1982) gives 300, 500, 1000 and 3000 mm; it is the only
+   other *Sorghum bicolor* record of EcoCrop (list of names starting with
+   "S", checked on 4 December 2026). Decision of team 1 (4 December 2026):
+   the sorghum rainfall of this file comes from record 1982
+   (`rainfall_record`), the other sorghum values stay those of 48747. It is
+   temporary: record 1982 describes sweet sorghum, not the grain sorghum of
+   zone A, and the median annual total of zone A (1,143 mm) is above its
+   optimal maximum (1,000 mm). A4 checks it before relying on it.
 2. **Species, not varieties.** The ranges cover every variety of a species:
    the maize cycle runs from 65 to 365 days. The local varieties of northern
    Benin are shorter; the season length in `config/zones/zone-a.yaml`
@@ -84,6 +89,14 @@ harvest, for all varieties of the species.
    - so the general FAO terms apply (https://www.fao.org/contact-us/terms/en/):
      reuse for private study, research and teaching, and in non-commercial
      products or services; commercial use needs FAO's permission.
+
+   - not settled either: the FAO "Open Data Licensing Policy", linked from
+     the FAO terms, could not be read (HTTP 403 on
+     https://openknowledge.fao.org/handle/20.500.14283/cd7464en), and the
+     FAO data catalog has no EcoCrop entry;
+   - the same question applies to the FAO publications cited by
+     `config/zones/zone-a.yaml` (crop water needs, cycle): their licence is
+     not found yet.
 
    A non-commercial licence is outside the data policy of `AGENTS.md`
    (CC0, CC BY, CC BY-IGO, ODbL). Options for Messan: accept it for the

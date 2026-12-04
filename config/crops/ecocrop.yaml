@@ -1,8 +1,8 @@
 # EcoCrop requirements of the four project crops (task KD3, sprint 2).
 #
 # Read by the crop suitability tool of team 1 (task A4, sprint 3). Values are
-# copied from the FAO EcoCrop data sheets, one record per crop, checked on
-# 2026-12-02. Each value is also in docs/data/ecocrop-parameters.md with its
+# copied from the FAO EcoCrop data sheets, one record per crop (sorghum
+# rainfall: a second record, `rainfall_record`), checked on 2026-12-02. Each value is also in docs/data/ecocrop-parameters.md with its
 # source: change both together. Ids match the crops of config/zones/.
 #
 # EcoCrop gives, for each factor, an absolute range (the crop survives) and an
@@ -30,8 +30,14 @@ crops:
     ecocrop_id: 48747
     url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=48747
     temperature_c: {absolute_min: 8, optimal_min: 22, optimal_max: 35, absolute_max: 40}
-    # Narrow range: see "Limits" in the data sheet before using it.
-    rainfall_mm: {absolute_min: 300, optimal_min: 400, optimal_max: 600, absolute_max: 700}
+    # Rainfall from the sweet sorghum record 1982, not 48747: the 700 mm
+    # maximum of 48747 is below 1,214 of the 1,215 zone A commune-years
+    # (limit 1 of the data sheet). Temporary, until A4 checks it.
+    rainfall_mm: {absolute_min: 300, optimal_min: 500, optimal_max: 1000, absolute_max: 3000}
+    rainfall_record:
+      ecocrop_id: 1982
+      name: Sorghum bicolor var. sweet
+      url: https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1982
     soil_ph: {absolute_min: 5.0, optimal_min: 5.5, optimal_max: 7.5, absolute_max: 8.0}
     cycle_days: {min: 90, max: 300}
   cassava:
