@@ -18,6 +18,7 @@ from fastmcp.server.dependencies import get_http_request
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import Source, SourcedValue, missing_data, to_tool_result
 from agritech.example.photo import inspect_photo_bytes
 from agritech.example.photo_source import (
@@ -30,6 +31,7 @@ from agritech.example.photo_source import (
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-photo-example")
+mcp.add_middleware(ToolCallLogMiddleware())
 
 # Replaced by the tests; otherwise built from the environment on first call.
 source: PhotoSource | None = None
