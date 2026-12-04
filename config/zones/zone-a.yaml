@@ -132,3 +132,25 @@ sources:
       sorghum: {default: "Sorghum", red: "Sorghum (red)"}
       gari: {default: "Cassava meal (gari)"}
       white_beans: {default: "Beans (white)"}
+  selling_costs:
+    sheet: docs/data/selling-costs.md
+    # Each cost: low and high (fractions or XOF, see the sheet), and its source key.
+    storage_loss:            # fraction of the stored quantity, applied once
+      maize:   {low: 0.0306, high: 0.0306, source: aphlis_maize_2022}
+      sorghum: {low: 0.0,    high: 0.0,    source: aphlis_sorghum_2021}
+    transport_loss:          # fraction of the transported quantity
+      maize:   {low: 0.0165, high: 0.0165, source: aphlis_maize_2022}
+      sorghum: {low: 0.01,   high: 0.01,   source: aphlis_sorghum_2021}
+    monthly_rate:            # cost of money while stored, fraction per month
+      all:     {low: 0.015,  high: 0.01583, source: warrantage_borgou_2021}
+    bag:                     # storage bag
+      all:     {kg: 100, price: 1000, source: espaceagro_bag_2016}
+    transport_per_kg:        # XOF/kg, flat (no distance yet)
+      maize:   {low: 39.88,  high: 39.88, source: worldbank_transport_2025}
+    min_years_for_change: 3
+    references:
+      aphlis_maize_2022: {name: "APHLIS, Benin, maize, 2022", url: "https://aphlis.net/en/data/tables/overview/BJ/maize/2022", licence: "None stated (copyright NRI); terms of use to check before the pilot (ENF-11)", as_of: 2026-12-04}
+      aphlis_sorghum_2021: {name: "APHLIS, Benin, sorghum, 2021", url: "https://www.aphlis.net/en/data/tables/overview/BJ/sorghum/2021", licence: "None stated (copyright NRI); terms of use to check before the pilot (ENF-11)", as_of: 2026-12-04}
+      warrantage_borgou_2021: {name: "Warrantage credit rates, Borgou, 2020-2021 (SIA N'Son, CLCAM)", url: "https://www.researchgate.net/publication/385884306", licence: "None stated; one published figure cited", as_of: 2026-12-04}
+      espaceagro_bag_2016: {name: "Triple-layer storage bag, EspaceAgro listing", url: "https://www.espaceagro.com/conditionnement/sacs-a-triple-fonds-pour-stock_i224386.html", licence: "None stated; one listed price cited", as_of: 2026-12-04}
+      worldbank_transport_2025: {name: "World Bank, Transport Connectivity for Food Security in Africa (2025), Table 3.2, converted at 1 USD = 604.23 XOF", url: "https://documents1.worldbank.org/curated/en/099013125143525383/pdf/P17993919896090b31b8c71d9df51feffc3.pdf", licence: CC BY 3.0 IGO, as_of: 2026-12-04}
