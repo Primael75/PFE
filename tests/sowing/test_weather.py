@@ -11,6 +11,7 @@ from fastmcp import Client
 from agritech.sowing import weather_mcp_server
 from agritech.sowing.weather import (
     CACHE_SECONDS,
+    TIMEOUT_SECONDS,
     ForecastError,
     OpenMeteoClient,
     check_point,
@@ -157,6 +158,15 @@ def test_unreachable_source_is_explicit() -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("no network")
 
+    with pytest.raises(ForecastError, match="unreachable"):
+        OpenMeteoClient(transport=httpx2.MockTransport(handler)).forecast(*PARAKOU)
+
+
+def test_slow_source_is_an_explicit_error_under_three_seconds() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("too slow", request=request)
+
+    assert TIMEOUT_SECONDS < 3  # ENF-01
     with pytest.raises(ForecastError, match="unreachable"):
         OpenMeteoClient(transport=httpx2.MockTransport(handler)).forecast(*PARAKOU)
 

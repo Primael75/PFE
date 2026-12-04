@@ -25,7 +25,9 @@ MAX_DAYS = 14
 # Open-Meteo updates its models every few hours: a 3-hour cache keeps the
 # forecast fresh and spares the free API (fewer than 10,000 calls a day).
 CACHE_SECONDS = 3 * 3600
-TIMEOUT_SECONDS = 10.0
+# Below the 3-second limit of ENF-01: a slow Open-Meteo gives an explicit
+# error rather than a late answer.
+TIMEOUT_SECONDS = 2.5
 
 # Open-Meteo daily variable -> unit returned. All three are required.
 VARIABLES = {
@@ -89,7 +91,9 @@ def parse_forecast(payload: dict, days: int) -> list[ForecastValue]:
 class OpenMeteoClient:
     """Calls Open-Meteo and keeps each answer for `cache_seconds`.
 
-    Two points closer than about 1 km (0.01 degree) share the cache entry.
+    The key rounds latitude and longitude to 0.01 degree (cells of about
+    1 km): two points in the same cell share an entry, two close points on
+    either side of a cell boundary make two calls.
     """
 
     def __init__(
