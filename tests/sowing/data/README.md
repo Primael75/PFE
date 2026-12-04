@@ -13,3 +13,12 @@ The file names are those of the zone profile, so the tool reads them as it
 reads the full data. Checked on 2026-11-28: the Kandi series read from this
 sample is identical to the one read from the full 1999 file (147 pixels,
 1,108.5 mm in the year).
+
+## Daily rainfall of Parakou, 1981-2010
+
+`rainfall_parakou_1981_2010.csv` (10,957 days, 308 KB): the Parakou rows of
+the per-commune CSV written by `scripts/chirps_by_commune.py` from the 45
+CHIRPS v3 yearly files (`docs/data/chirps.md`), for the reference years of
+the sowing window. Used by `tests/sowing/test_window.py` and by the example
+call of `sowing_window` in `src/agritech/sowing/README.md`. Same source and
+licence as above (CHIRPS v3, CC BY 4.0).
