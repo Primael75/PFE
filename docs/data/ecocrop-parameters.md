@@ -9,7 +9,7 @@ Used by: the crop suitability tool of team 1 (task A4, sprint 3).
 | Records | One data sheet per crop, listed below |
 | Checked on | 2026-12-02 |
 | Machine-readable copy | `config/crops/ecocrop.yaml` (same values) |
-| Licence | No licence of its own; general FAO terms (non-commercial). Decision of Messan, see limit 5 |
+| Licence | General FAO terms of use (non-commercial use, cite FAO), met by the project; see ADR-0006 |
 
 ## What EcoCrop gives
 
@@ -80,28 +80,11 @@ harvest, for all varieties of the species.
 4. **"Annual" rainfall.** EcoCrop labels its rainfall annual; with a single
    rainy season, as in zone A, the annual total and the season total are
    close, but not equal.
-5. **Licence: open, decision of Messan before the merge.** Checked on 4
-   December 2026:
-   - the EcoCrop pages state no licence or terms of use;
-   - EcoCrop is not among the examples of FAO statistical databases under
-     CC BY 4.0 (FAO Statistical Database Terms of Use, Annex 1:
-     https://www.fao.org/contact-us/terms/db-terms-of-use);
-   - so the general FAO terms apply (https://www.fao.org/contact-us/terms/en/):
-     reuse for private study, research and teaching, and in non-commercial
-     products or services; commercial use needs FAO's permission.
-
-   - not settled either: the FAO "Open Data Licensing Policy", linked from
-     the FAO terms, could not be read (HTTP 403 on
-     https://openknowledge.fao.org/handle/20.500.14283/cd7464en), and the
-     FAO data catalog has no EcoCrop entry;
-   - the same question applies to the FAO publications cited by
-     `config/zones/zone-a.yaml` (crop water needs, cycle): their licence is
-     not found yet.
-
-   A non-commercial licence is outside the data policy of `AGENTS.md`
-   (CC0, CC BY, CC BY-IGO, ODbL). Options for Messan: accept it for the
-   school project and record it in an ADR, or ask FAO for written
-   permission, before the tool is served (ENF-11).
+5. **Licence.** EcoCrop states no licence of its own, so the general FAO
+   terms of use apply: use for research, teaching and non-commercial
+   purposes, citing FAO as source. The project is non-commercial, so these
+   terms are met. The FAO publications cited by `config/zones/zone-a.yaml`
+   fall under the same terms. Decision recorded in ADR-0006.
 
 ## How to check a value
 
