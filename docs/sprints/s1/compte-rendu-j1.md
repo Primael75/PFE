@@ -43,6 +43,10 @@ ENF-09).
 | 9 | ADR-0002 | Signed as is | Gateway, default model, monthly cap and coordinator accepted; Mistral and GPT-5 mini prices are checked when the gateway is set up (sprint 2) | Status changed to "accepted" in a new PR |
 | 10 | H-T4 fallback | Option A in sprint 2 (photo imported into the team's resources); option B as the target, ADR-0003 | A photo attached in the chat cannot be read by a tool (403) | First sprint 2 task for Messan |
 
+### Amendment (sprint 2, F4): H-B back in a reduced form
+
+H-B is tested again in a reduced form (cut 3 of the sprint 2 plan): one country outside Ghana, Tanzania (Maize Imagery Dataset - Tanzania, 2024 version, CC BY 4.0), on the two classes common with CCMT (healthy, maize streak virus). Proposed threshold: 80 % balanced accuracy, as CA-05, to be confirmed. Plan: `docs/trials/h-b-plan-analyse.md`; measurement in sprint 4. iCassava stays dropped. This updates decision 3 and the H-B, EF-17 row of section 1.
+
 ## 3. Hours available, sprints 2 to 8
 
 | Member | Hours per week |

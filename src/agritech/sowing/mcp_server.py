@@ -17,6 +17,7 @@ from fastmcp import FastMCP
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import missing_data, to_tool_result
 from agritech.data.chirps import CommuneDay, read_communes, read_year
 from agritech.sowing import onset
@@ -25,6 +26,7 @@ from agritech.sowing.zone_profile import DEFAULT_PROFILE, ZoneProfile, load_zone
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-sowing")
+mcp.add_middleware(ToolCallLogMiddleware())
 
 
 def _profile() -> ZoneProfile:

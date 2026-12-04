@@ -18,6 +18,7 @@ from fastmcp import FastMCP
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import Source, missing_data
 from agritech.markets.prices import (
     DEFAULT_VARIETY,
@@ -32,6 +33,7 @@ from agritech.markets.wfp import read_prices
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-markets")
+mcp.add_middleware(ToolCallLogMiddleware())
 
 ZONES_DIR = Path(__file__).resolve().parents[3] / "config" / "zones"
 # A zone id is a file name stem, never a path ("../x").

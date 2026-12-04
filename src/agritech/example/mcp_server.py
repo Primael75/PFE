@@ -6,12 +6,14 @@ from fastmcp import FastMCP
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import missing_data, to_tool_result
 from agritech.example.prices import get_demo_price
 
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-example")
+mcp.add_middleware(ToolCallLogMiddleware())
 
 
 @mcp.tool

@@ -19,6 +19,7 @@ from fastmcp.server.dependencies import get_http_request
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import missing_data, to_tool_result
 from agritech.diagnosis import diagnosis
 from agritech.diagnosis.diagnosis import Classifier
@@ -32,6 +33,7 @@ from agritech.example.photo_source import (
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-diagnosis")
+mcp.add_middleware(ToolCallLogMiddleware())
 
 # Replaced by the tests; otherwise built from the environment on first use.
 source: PhotoSource | None = None

@@ -3,16 +3,19 @@
 **Hypothesis (specification):** "The licences of the retained datasets allow
 our use."
 
-**Verdict: passed.** CCMT, the only photo dataset retained, is under CC BY
-4.0. One point remains open on the pre-trained weights (see below).
+**Verdict: passed.** The photo datasets retained are under CC BY 4.0:
+CCMT for training, the Tanzanian maize dataset for the test of H-B, and the
+sources of the off-topic photos. One point remains open on the pre-trained weights (see below).
 
 ## Datasets
 
 | Dataset | Used | Licence | Proof | Checked on | Obligation |
 | --- | --- | --- | --- | --- | --- |
 | CCMT (Ghana) | yes: training, validation, test | CC BY 4.0 | licence shown on the [Mendeley page](https://data.mendeley.com/datasets/bwh3zbpkpv/1) | 2026-11-21 | cite Mensah et al. (2023), *Data in Brief*, 49, 109306 |
+| Maize Imagery Dataset - Tanzania, 2024 (maize) | yes: test of H-B, sprint 4 | CC BY 4.0 | licence shown on the [Mendeley page](https://data.mendeley.com/datasets/fkw49mz3xs/1) | 2026-12-04 | cite Mduma and Mayo (2024), *Data in Brief*, 54, 110359 |
 
-Data sheet: `docs/data/ccmt.md`.
+Data sheets: `docs/data/ccmt.md`, `docs/data/maize-tanzania.md`,
+`docs/data/off-topic-images.md` (sources of the off-topic photos).
 
 ## Libraries used by the photo diagnosis
 
