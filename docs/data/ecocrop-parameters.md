@@ -9,7 +9,7 @@ Used by: the crop suitability tool of team 1 (task A4, sprint 3).
 | Records | One data sheet per crop, listed below |
 | Checked on | 2026-12-02 |
 | Machine-readable copy | `config/crops/ecocrop.yaml` (same values) |
-| Licence | To confirm on the FAO terms of use before the tool is served (ENF-11) |
+| Licence | No licence of its own; general FAO terms (non-commercial). Decision of Messan, see limit 5 |
 
 ## What EcoCrop gives
 
@@ -51,25 +51,44 @@ harvest, for all varieties of the species.
 
 ## Limits
 
-1. **Sorghum rainfall is narrow.** Record 48747 gives an absolute maximum of
-   700 mm. Applied as is, the suitability tool could rate sorghum unsuitable
-   wherever the yearly total is higher, which is likely in much of zone A.
-   EcoCrop's sweet sorghum record (1982) gives 300 to 3000 mm. Before A4
-   uses this value, team 1 compares it with the CHIRPS totals of zone A and
-   decides: keep it, take another record, or use growing-season rainfall.
+1. **Sorghum rainfall does not fit zone A.** Record 48747 gives an absolute
+   maximum of 700 mm. Team 1 checked it against CHIRPS v3 (Aissata, 2
+   December 2026, 27 communes, 1981 to 2025, 1,215 commune-years): the
+   annual total is above 700 mm in 1,214 of them (lowest 663 mm, Karimama
+   1983; median 1,143 mm), and the May to October total in 1,205. Used as
+   is, A4 would rate sorghum unsuitable almost everywhere. EcoCrop's sweet
+   sorghum record (1982) gives 300, 500, 1000 and 3000 mm. Decision of team
+   1: A4 does not use the rainfall of record 48747 as is, and records its
+   choice with its tests. This file stays a faithful copy of record 48747.
 2. **Species, not varieties.** The ranges cover every variety of a species:
    the maize cycle runs from 65 to 365 days. The local varieties of northern
    Benin are shorter; the season length in `config/zones/zone-a.yaml`
    (`cycle_days`, FAO crop information sheets) stays the reference for the
    sowing window.
-3. **Two sources for pH.** The zone profile already holds an `optimal_ph`
-   per crop from other FAO sheets (for example 5.5 to 7.5 for maize, against
-   5.0 to 7.0 here). A4 must use one of them and say which.
+3. **One source for pH.** The zone profile holds an `optimal_ph` per crop
+   from other FAO sheets (for example 5.5 to 7.5 for maize, against 5.0 to
+   7.0 here). Decision of team 1: crop requirements do not depend on the
+   place, so in A4 this file becomes the single source of pH, and
+   `optimal_ph` leaves `config/zones/zone-a.yaml` in the same pull request.
+   The cowpea record 10835 also replaces the FAO "Bean" approximation of the
+   zone profile.
 4. **"Annual" rainfall.** EcoCrop labels its rainfall annual; with a single
    rainy season, as in zone A, the annual total and the season total are
    close, but not equal.
-5. **Licence.** The terms of use of the EcoCrop data are not checked yet:
-   to do before the tool is served (ENF-11).
+5. **Licence: open, decision of Messan before the merge.** Checked on 4
+   December 2026:
+   - the EcoCrop pages state no licence or terms of use;
+   - EcoCrop is not among the examples of FAO statistical databases under
+     CC BY 4.0 (FAO Statistical Database Terms of Use, Annex 1:
+     https://www.fao.org/contact-us/terms/db-terms-of-use);
+   - so the general FAO terms apply (https://www.fao.org/contact-us/terms/en/):
+     reuse for private study, research and teaching, and in non-commercial
+     products or services; commercial use needs FAO's permission.
+
+   A non-commercial licence is outside the data policy of `AGENTS.md`
+   (CC0, CC BY, CC BY-IGO, ODbL). Options for Messan: accept it for the
+   school project and record it in an ADR, or ask FAO for written
+   permission, before the tool is served (ENF-11).
 
 ## How to check a value
 
