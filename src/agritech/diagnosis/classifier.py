@@ -6,6 +6,7 @@ imported on first use, so that the rest of the brick and its tests run
 without it.
 """
 
+import hashlib
 import io
 import json
 import logging
@@ -16,6 +17,28 @@ logger = logging.getLogger(__name__)
 
 # Downloaded next to the brick, out of Git; AGRITECH_DIAGNOSIS_MODEL can override.
 DEFAULT_MODEL = Path(__file__).resolve().parent / "weights" / "best.pt"
+
+
+def model_name(
+    file_name: str, sha256: str, n_classes: int, calibration: Mapping
+) -> str:
+    """Name cited as the source of every diagnosis: weights version and calibration.
+
+    The start of the weights' SHA-256 tells which model answered; "not
+    calibrated" shows in every answer when calibration.json is missing.
+    """
+    if calibration.get("threshold") is None:
+        state = "not calibrated"
+    else:
+        state = (
+            f"calibrated {calibration['date']}"
+            if calibration.get("date")
+            else "calibrated"
+        )
+    return (
+        f"Agritech diagnosis model ({file_name} {sha256[:8]}, "
+        f"{n_classes} classes, {state})"
+    )
 
 
 class TorchClassifier:
@@ -46,9 +69,8 @@ class TorchClassifier:
             logger.warning(
                 "No calibration.json next to %s: the model never abstains", model_path
             )
-        self.name = (
-            f"Agritech diagnosis model ({model_path.name}, {len(self.classes)} classes)"
-        )
+        sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
+        self.name = model_name(model_path.name, sha256, len(self.classes), calibration)
 
     def probabilities(self, photo: bytes) -> Mapping[str, float] | None:
         from PIL import UnidentifiedImageError
