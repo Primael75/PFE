@@ -1,15 +1,20 @@
-# Diagnosis tool time on the server (complement to H-T2)
+# H-T2: diagnosis time of the `diagnose_photo` tool on the server
 
-Owners: Kelyan and Fatoumata (team 2). Sprint 1 review, item 5, due 28 November.
+Owners: Kelyan and Fatoumata (team 2). Sprint 1 review, item 5; sprint 2,
+task F3.
 
-H-T2 itself is measured on a phone, in the browser, and is passed on the
-phone tested: see `ht2-latency.md`. This note measures another path: the
-photo attached in Fred and diagnosed on the server by the MCP tool. It gives
-no verdict on H-T2; it checks that this path also stays under the same
-5-second limit.
+H-T2 is read in the sense of the deliverable (sprint 1 review, item 5): the
+farmer's photo is diagnosed on the server by the MCP tool `diagnose_photo`,
+so the verdict comes from the tool time on the shared instance, p95 against
+5 seconds. The measurement in a phone's browser (`ht2-latency.md`) is kept
+as a complement: it shows that the model itself is light.
 
-**Done when:** the tool time is measured on the shared instance, from
-Knowledge Flow, with real photos, and its p95 is reported against 5 seconds.
+**Verdict: pending** the measurement on the instance. Every measurement so
+far, on laptops, gives a p95 far under 5 seconds.
+
+**Done when:** a photo imported in Fred's team resources is diagnosed by
+the tool, and the tool time is measured on the shared instance, from
+Knowledge Flow, on 20 photos, with its p95 reported against 5 seconds.
 
 ## Method
 
@@ -47,8 +52,10 @@ uv run python scripts/measure_ht2.py --photo-dir ht2-photos --out ht2-folder.jso
 
 **Measure 2, from Knowledge Flow.**
 
-1. Attach the 20 photos in Fred, in the Agritech team, and copy their
-   document uids into `ht2-uids.txt`, one per line.
+1. Import the 20 photos in Fred's team resources (Resources > Team
+   corpus), not in the chat: a photo attached in the chat cannot be read by
+   the tool (403, see `ht4-photo-tool.md`). Copy their document uids into
+   `ht2-uids.txt`, one per line.
 2. Start the server pointing at Knowledge Flow:
 
    ```bash
@@ -101,6 +108,25 @@ class or close (36 to 89 KB), each diagnosed once after two warm-up calls.
 The load time is paid once, when the server starts, never on a farmer's
 photo.
 
+### Measure 1, photo folder, on Fatoumata's laptop, with calibration (3 December 2026)
+
+Not yet the instance: same procedure, on Fatoumata's laptop (WSL, CPU
+inference), with `calibration.json` of F1 next to `best.pt` (temperature
+0.6963, threshold 0.6547). 20 photos of the validation split drawn at random
+(seed 42), 30 to 65 KB, each diagnosed once after two warm-up calls.
+
+| Measure | Value |
+| --- | --- |
+| Model load time at startup | 4.2 s |
+| Calls | 20 / 20 answered, no error |
+| Tool time seen by the client: min / median / p95 / max | 0.023 s / 0.026 s / **0.028 s** / 0.028 s |
+| p95 under 5 s | **yes** |
+| Answers | 17 diagnoses, 16 of them match the class in the file name; 3 `uncertain` |
+
+A first run the same day, without `calibration.json`, gave 0.022 s /
+0.025 s / 0.043 s / 0.068 s and no `uncertain`: the calibration changes the
+answers, not the time.
+
 ### Measure on the instance (to fill in)
 
 Date: ____ . Measured by: ____ .
@@ -112,12 +138,19 @@ Date: ____ . Measured by: ____ .
 | Measure 1, photo folder: calls, median / p95 / max | | `ht2-folder.json` |
 | Measure 2, from Knowledge Flow: calls, median / p95 / max | | `ht2-kf.json` |
 | p95 under 5 s, measure 2 | | yes / no |
+| A photo of the team resources diagnosed through a Fred agent | | yes / no, with the answer |
+| Source cited in the answers | | must end with `calibrated 2026-12-01` |
 
 ## Open points
 
-- `calibration.json` is not available yet: the model never answers
-  `uncertain`. It does not change the time, only the answers.
-- No off-topic class is trained yet (EF-16).
+- `calibration.json` must be next to `best.pt` on the instance too:
+  otherwise the model never answers `uncertain`, and the source cited in
+  every answer ends with `not calibrated`.
+- No off-topic class is trained yet (EF-16): with the threshold alone, 19
+  false diagnoses on 100 off-topic photos (`diagnosis-off-topic.md`).
+- In the H-T4 trial, the agent answered from the document search instead of
+  calling the tool when the photo was a team document: the test agent must
+  be told to call `diagnose_photo`.
 - Knowledge Flow may refuse the forwarded bearer (open question of H-T4).
   If so, measure 2 waits for the template's service identity (task M5) and
   measure 1 is reported alone, with that limit written here.
