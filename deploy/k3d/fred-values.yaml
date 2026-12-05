@@ -29,14 +29,15 @@ applications:
           url: "http://host.docker.internal:8078/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
-        # Simulated drone (PX4 SITL) served from the embedded axis PC over the tailnet;
-        # its gateway exposes /agent/mcp only and answers only while the simulation runs.
+        # Simulated drone (PX4 SITL) served from the embedded axis PC. Pods cannot reach the
+        # tailnet, so a relay on the cluster host forwards 8766 to that PC's gateway, which
+        # exposes /agent/mcp only and answers only while the simulation runs.
         - id: "mcp-agritech-drone-sim"
           name: "Agritech drone (simulation)"
           description: "Drone in simulation (PX4 SITL in Unreal): status, survey mission proposal, start of a mission a person approved, return to launch."
           prompt_group_title: "Agritech drone"
           enabled: true
           transport: "streamable_http"
-          url: "http://100.108.10.65:8766/agent/mcp"
+          url: "http://host.docker.internal:8766/agent/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
