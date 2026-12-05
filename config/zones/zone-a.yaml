@@ -84,6 +84,9 @@ sowing_window:
 # Indicative FAO ranges for a crop in optimal conditions: the high end for a
 # long cycle, the low end for a short one. cycle_days gives the end of the
 # useful season (EF-10). Ids match the crop names of the markets brick.
+# Soil pH is not here: it does not depend on the place, and its single source
+# is config/crops/ecocrop.yaml (FAO EcoCrop). The licence of the FAO
+# publications below is not found yet (docs/data/ecocrop-parameters.md).
 crops:
   - id: maize
     name_fr: Maïs
@@ -91,7 +94,6 @@ crops:
     water_need_mm: [500, 800]
     cycle_days: 120
     root_depth_cm: 100
-    optimal_ph: [5.5, 7.5]
     source: FAO Land & Water, crop information sheet
   - id: sorghum
     name_fr: Sorgho
@@ -99,7 +101,6 @@ crops:
     water_need_mm: [450, 650]
     cycle_days: 130
     root_depth_cm: 120
-    optimal_ph: [5.5, 8.0]
     source: FAO Land & Water, crop information sheet
   - id: cowpea
     name_fr: Niébé
@@ -107,7 +108,6 @@ crops:
     water_need_mm: [300, 500]
     cycle_days: 90
     root_depth_cm: 80
-    optimal_ph: [5.5, 7.5]
     # FAO gives no value for cowpea: these are the "Bean" values, an
     # approximation to state in the report.
     source: FAO Irrigation and Drainage Paper 33, table 14, Bean
@@ -117,7 +117,6 @@ crops:
     water_need_mm: [400, 750]
     cycle_days: 300
     root_depth_cm: 150
-    optimal_ph: [5.0, 7.0]
     source: FAO, Save and Grow - Cassava (2013)
 
 sources:
