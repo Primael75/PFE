@@ -12,6 +12,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import date
+from itertools import pairwise
 
 import httpx2
 
@@ -54,6 +55,37 @@ def check_point(latitude: float, longitude: float, days: int) -> None:
         )
     if not 1 <= days <= MAX_DAYS:
         raise ForecastError(f"days must be between 1 and {MAX_DAYS}, not {days}.")
+
+
+def _ring_centroid(ring: list[list[float]]) -> tuple[float, float, float]:
+    """Signed area and centroid (lon, lat) of a closed ring (shoelace formula)."""
+    area = cx = cy = 0.0
+    for (x0, y0), (x1, y1) in pairwise(ring):
+        cross = x0 * y1 - x1 * y0
+        area += cross
+        cx += (x0 + x1) * cross
+        cy += (y0 + y1) * cross
+    area /= 2
+    if area == 0:
+        raise ForecastError("Commune polygon has no area.")
+    return area, cx / (6 * area), cy / (6 * area)
+
+
+def centroid(geometry: dict) -> tuple[float, float]:
+    """(latitude, longitude) of the centre of a GeoJSON commune polygon.
+
+    For a MultiPolygon, the centre of its largest part. Holes are ignored:
+    the point only chooses where to ask the forecast.
+    """
+    if geometry.get("type") == "Polygon":
+        polygons = [geometry["coordinates"]]
+    elif geometry.get("type") == "MultiPolygon":
+        polygons = geometry["coordinates"]
+    else:
+        raise ForecastError(f"Unsupported commune geometry: {geometry.get('type')}.")
+    parts = [_ring_centroid(polygon[0]) for polygon in polygons]
+    _, lon, lat = max(parts, key=lambda part: abs(part[0]))
+    return round(lat, 4), round(lon, 4)
 
 
 def parse_forecast(payload: dict, days: int) -> list[ForecastValue]:

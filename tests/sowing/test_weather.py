@@ -14,6 +14,7 @@ from agritech.sowing.weather import (
     TIMEOUT_SECONDS,
     ForecastError,
     OpenMeteoClient,
+    centroid,
     check_point,
     parse_forecast,
 )
@@ -206,3 +207,100 @@ async def test_tool_reports_a_bad_request(recorded_client: OpenMeteoClient) -> N
         )
     assert result.is_error
     assert "between 1 and 14" in result.content[0].text
+
+
+# Commune instead of a point
+
+
+def test_centroid_of_a_square_is_its_middle() -> None:
+    square = {
+        "type": "Polygon",
+        "coordinates": [
+            [[2.9, 11.1], [3.0, 11.1], [3.0, 11.2], [2.9, 11.2], [2.9, 11.1]]
+        ],
+    }
+    assert centroid(square) == (11.15, 2.95)
+
+
+def test_centroid_of_a_triangle_by_hand() -> None:
+    # Vertices (0, 0), (3, 0), (0, 3): centre at (1, 1).
+    triangle = {"type": "Polygon", "coordinates": [[[0, 0], [3, 0], [0, 3], [0, 0]]]}
+    assert centroid(triangle) == (1.0, 1.0)
+
+
+def test_centroid_of_a_multipolygon_takes_the_largest_part() -> None:
+    small = [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]
+    large = [[[10, 10], [14, 10], [14, 14], [10, 14], [10, 10]]]
+    assert centroid({"type": "MultiPolygon", "coordinates": [small, large]}) == (
+        12.0,
+        12.0,
+    )
+
+
+@pytest.fixture
+def kandi_polygon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("xclim")  # the zone profile module needs the rainfall group
+    boundaries = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"shapeName": "Kandi"},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [
+                        [
+                            [2.9, 11.1],
+                            [3.0, 11.1],
+                            [3.0, 11.2],
+                            [2.9, 11.2],
+                            [2.9, 11.1],
+                        ]
+                    ],
+                },
+            }
+        ],
+    }
+    (tmp_path / "geoBoundaries-BEN-ADM2.geojson").write_text(json.dumps(boundaries))
+    monkeypatch.setenv("AGRITECH_BOUNDARIES_DIR", str(tmp_path))
+    monkeypatch.delenv("AGRITECH_ZONE_PROFILE", raising=False)
+
+
+@pytest.mark.anyio
+async def test_tool_takes_a_commune(
+    kandi_polygon: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    requests: list = []
+    payload = json.loads(RECORDED.read_text(encoding="utf-8"))
+    client = OpenMeteoClient(transport=fake_api(payload, requests))
+    monkeypatch.setattr(weather_mcp_server, "client", client)
+    async with Client(weather_mcp_server.mcp) as mcp_client:
+        result = await mcp_client.call_tool(
+            "weather_forecast", {"commune": "kandi", "days": 2}
+        )
+    assert requests[0].url.params["latitude"] == "11.15"
+    assert requests[0].url.params["longitude"] == "2.95"
+    assert result.content[0].text.startswith("Forecast for Kandi")
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"commune": "Cotonou"}, "not a commune of zone"),
+        ({"commune": "Kandi", "latitude": 11.1, "longitude": 2.9}, "not both"),
+        ({"latitude": 11.1}, "Give a commune, or a latitude and a longitude"),
+    ],
+)
+async def test_tool_refuses_a_bad_place(
+    kandi_polygon: None,
+    recorded_client: OpenMeteoClient,
+    arguments: dict,
+    message: str,
+) -> None:
+    async with Client(weather_mcp_server.mcp) as mcp_client:
+        result = await mcp_client.call_tool(
+            "weather_forecast", arguments, raise_on_error=False
+        )
+    assert result.is_error
+    assert message in result.content[0].text

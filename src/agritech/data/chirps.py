@@ -6,6 +6,7 @@ described YYYYMMDD) and the commune polygons of geoBoundaries. Needs the
 """
 
 import calendar
+import csv
 import json
 import logging
 import re
@@ -146,3 +147,49 @@ def read_year(
         masks = commune_masks(geometries, src.transform, (src.height, src.width))
     logger.info("%s: %d bands, %d communes", path.name, len(dates), len(masks))
     return commune_rain(cube, dates, masks, year, max_mm)
+
+
+@dataclass(frozen=True)
+class DailySeries:
+    """Daily rainfall of one commune, one value per day from `first_day`."""
+
+    first_day: date
+    rain_mm: list[float | None]  # None: missing, never zero
+
+    @property
+    def last_day(self) -> date:
+        return self.first_day + timedelta(days=len(self.rain_mm) - 1)
+
+    def between(self, first: date, last: date) -> list[float | None]:
+        """Values from `first` to `last`; days outside the series are missing."""
+        values: list[float | None] = []
+        day = first
+        while day <= last:
+            i = (day - self.first_day).days
+            values.append(self.rain_mm[i] if 0 <= i < len(self.rain_mm) else None)
+            day += timedelta(days=1)
+        return values
+
+
+def read_rainfall_csv(path: Path) -> dict[str, DailySeries]:
+    """Series per commune, from the CSV written by scripts/chirps_by_commune.py.
+
+    Values are placed by date: a day absent from the file is missing, it does
+    not shift the following days.
+    """
+    by_commune: dict[str, dict[date, float | None]] = {}
+    with path.open(newline="", encoding="utf-8") as file:
+        for row in csv.DictReader(file):
+            rain = float(row["rain_mm"]) if row["rain_mm"] else None
+            by_commune.setdefault(row["commune"], {})[
+                date.fromisoformat(row["date"])
+            ] = rain
+    series = {}
+    for commune, days in by_commune.items():
+        first, last = min(days), max(days)
+        values = [
+            days.get(first + timedelta(days=i)) for i in range((last - first).days + 1)
+        ]
+        series[commune] = DailySeries(first, values)
+    logger.info("%s: %d communes", path.name, len(series))
+    return series
