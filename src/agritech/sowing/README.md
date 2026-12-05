@@ -14,8 +14,9 @@ Commune maps and season onset dates, to team 3.
 - `onset.py`: season onset of a daily rainfall series, computed by xclim
   with the criterion of the zone profile. Domain code, no I/O.
 - `zone_profile.py`: reads the zone profile (`config/zones/`).
-- `mcp_server.py`: the MCP tool `onset_date` (below).
-- Sowing window and false-start risk: next tools.
+- `window.py`: sowing window of a commune and dry-spell risk of each date.
+  Domain code, no I/O.
+- `mcp_server.py`: the MCP tools `onset_date` and `sowing_window` (below).
 
 ## Tool `onset_date` (EF-08)
 
@@ -135,3 +136,165 @@ waits for it.
 
 None from an ADR. Same as the diagnosis server: data locations come from
 environment variables, and the server warms up at start-up.
+
+## Tool `sowing_window` (EF-09)
+
+For a commune, the advised sowing window and, for each date of it, the
+historical risk of a dry spell of more than 7 days in the 30 days after
+sowing. Main answer of the Sowing agent (EF-10), reference question SOW-002,
+base of H-A.
+
+### Rules
+
+All values come from the `sowing_window` section of the zone profile.
+
+| Step | Rule | Profile value |
+| --- | --- | --- |
+| Onsets | Each reference year, with two methods: the profile criterion (Sivakumar 1988) and ANACIM | `reference_years` 1981-2010; `second_onset_method` |
+| Start | The earlier of the two medians | |
+| End | The 75th percentile of the Sivakumar onsets: the day by which the season had started in 3 years out of 4 | `end_percentile` 75 |
+| Width | Never narrower than the gap between the two medians | |
+| Risk of a date | Share of reference years with a run of more than 7 dry days (under 1 mm; missing counts as dry) in the 30 days from that date | `risk_days` 30, `max_dry_spell_days` 7 |
+| Enough data | At least 20 reference years with an onset, for each method | `min_years` 20 |
+
+Medians and percentiles are by nearest rank: an observed day, never an
+average of two days. 1981-2010 is the calibration period of H-A (J1
+minutes); H-A checks these risks against 2011-2025.
+
+**Second method, ANACIM** (Senegal's meteorological agency), *Rapport annuel
+du GTP national 2022*, p. 2 (https://www.anacim.sn/IMG/pdf/rapport_annuel_gtp_2022.pdf):
+"pluviométrie cumulée sur 1 ou 3 jours consécutifs [...] supérieure à 20 mm
+au Sud et 15 mm au Nord et non suivie d'un arrêt de plus de 20 jours dans les
+trente (30) jours qui suivent". In the profile: the Sivakumar criterion with
+`max_dry_spell_days` 20, at 20 mm, the threshold of southern Senegal, at the
+latitude of zone A. ANACIM gives no earliest date: 1 May is kept.
+
+### Inputs
+
+| Name | Type | Example | Rule |
+| --- | --- | --- | --- |
+| `commune` | text | `"Parakou"` | a commune of the zone profile; case is ignored |
+
+### Output
+
+`structured_content.values`: a list of `WindowValue`, the common
+`SourcedValue` plus `role` and `day`:
+
+| `role` | `value` | `unit` | `uncertainty` |
+| --- | --- | --- | --- |
+| `start` | calendar day, `"05-05"` | `month-day` | none |
+| `end` | calendar day, `"05-13"` | `month-day` | none |
+| `risk`, one per date of the window | percent, `6.7` | `%` | 95 % Wilson interval, in percent |
+
+`source` names CHIRPS v3, the reference years, both criteria and the risk
+rule; `as_of` is the last day of the reference years (`2010-12-31`). The
+text read by the model says that the risk is historical, not a forecast.
+Explicit errors (ENF-03): commune outside the zone, no daily rainfall over
+the reference years, fewer than 20 years with an onset.
+
+### Example call
+
+From the repository root, on the real Parakou sample kept in
+`tests/sowing/data` (1981-2010):
+
+```bash
+uv sync --group rainfall
+uv run --group rainfall python scripts/call_sowing_window.py --commune Parakou
+```
+
+Result:
+
+```text
+first call (onsets computed): 3.71 s
+second call: 0.05 s
+Sowing window for Parakou: 05-05 to 05-13 (calendar days).
+Historical risk of a dry spell after sowing, per date (share of past years, with its 95 % range; not a forecast):
+05-05: 6.7 % (1.8 to 21.3 %)
+[... one line per date, 6.7 % for each date up to 05-13 ...]
+05-13: 6.7 % (1.8 to 21.3 %)
+Source: CHIRPS v3 daily, rnl product (Climate Hazards Center, UCSB), 1981-2010; onset criteria sivakumar_1988 and anacim (ANACIM (Senegal), Rapport annuel du GTP national 2022, p. 2); risk: dry run of more than 7 days in the 30 days after sowing (https://www.chc.ucsb.edu/data/chirps3).
+```
+
+Pass `--rainfall-csv` with the CSV of `scripts/chirps_by_commune.py` for the
+27 communes. The risks of three dates are counted by hand on built years in
+`tests/sowing/test_window.py`.
+
+### Serve it
+
+Same server as `onset_date`, with `AGRITECH_RAINFALL_CSV` set
+(`.env.example`). At start-up the server loads the CSV and computes the
+onsets of every commune of the profile, so that no user waits for xclim.
+The onsets are kept per commune and per profile values: a changed profile
+is computed again on the next call (CA-02).
+
+### Response time (ENF-01, limit 3 s)
+
+Measured on 2026-12-05, Windows laptop, CPU only, full CSV of the 27
+communes:
+
+| Step | Time |
+| --- | --- |
+| Start-up: xclim warm-up and onsets of the 27 communes | 129 s, once |
+| Call, after start-up, 27 communes | median 0.038 s, max 0.063 s |
+| Call of a commune not computed yet (sample, or changed profile) | about 3.7 s |
+
+xclim works year by year (about 65 ms a year and a method), hence the
+computation at start-up.
+
+### Windows of zone A
+
+Computed on 2026-12-05 (CHIRPS v3, 1981-2010):
+
+| Commune | Window | Days | Risk of the first date |
+| --- | --- | ---: | ---: |
+| Banikoara | 05-14 to 05-22 | 9 | 0.0 % |
+| Gogounou | 05-07 to 05-15 | 9 | 3.3 % |
+| Kandi | 05-14 to 05-21 | 8 | 0.0 % |
+| Karimama | 05-24 to 06-13 | 21 | 13.3 % |
+| Malanville | 05-13 to 05-29 | 17 | 13.3 % |
+| Segbana | 05-10 to 05-21 | 12 | 10.0 % |
+| Boukombe | 05-09 to 05-29 | 21 | 6.7 % |
+| Kerou | 05-10 to 05-22 | 13 | 3.3 % |
+| Kobli | 05-10 to 05-22 | 13 | 0.0 % |
+| Kouande | 05-10 to 05-23 | 14 | 0.0 % |
+| Materi | 05-13 to 05-25 | 13 | 3.3 % |
+| Natitingou | 05-07 to 05-18 | 12 | 3.3 % |
+| Pehunco | 05-08 to 05-14 | 7 | 3.3 % |
+| Tanguieta | 05-10 to 05-23 | 14 | 3.3 % |
+| Toucountouna | 05-05 to 05-16 | 12 | 6.7 % |
+| Bembereke | 05-06 to 05-20 | 15 | 3.3 % |
+| Kalale | 05-04 to 05-12 | 9 | 6.7 % |
+| N'dali | 05-05 to 05-10 | 6 | 3.3 % |
+| Nikki | 05-04 to 05-17 | 14 | 3.3 % |
+| Parakou | 05-05 to 05-13 | 9 | 6.7 % |
+| Perere | 05-07 to 05-13 | 7 | 3.3 % |
+| Sinende | 05-07 to 05-19 | 13 | 3.3 % |
+| Tchaourou | 05-04 to 05-11 | 8 | 3.3 % |
+| Bassila | 05-04 to 05-12 | 9 | 3.3 % |
+| Copargo | 05-04 to 05-13 | 10 | 3.3 % |
+| Djougou | 05-04 to 05-12 | 9 | 3.3 % |
+| Ouake | 05-08 to 05-13 | 6 | 3.3 % |
+
+### Limits
+
+- **The risk changes little inside a window:** the dry-spell risk falls
+  as the season settles and stays low from June to early September, so it
+  cannot end the window by itself (a 20 % threshold, first planned, gave
+  windows of four months). The end comes from the onsets.
+- **Thirty years give wide intervals:** one year in 30 is 3.3 %, with a 95 %
+  range of 0.6 to 16.7 %. The interval is in the output.
+- **ANACIM's threshold is regional** (20 mm south, 15 mm north of Senegal):
+  the southern one is used; at 15 mm the gaps, so the minimum widths, would
+  reach 14 days (Karimama).
+- **No crop:** the window is the same for the four crops; the end of the
+  useful season against `cycle_days` (EF-10) is left to the agent.
+- **Start-up of about two minutes** for the 27 communes.
+
+### Deviations from the template
+
+- **Two more fields** (`role`, `day`), as `ForecastValue` does for the
+  weather: a start, an end and risks would otherwise be told apart only by
+  their unit.
+- **A list** in `structured_content`, as the sprint 2 plan allows.
+- No deviation from an ADR.
+
