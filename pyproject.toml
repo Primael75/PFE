@@ -13,13 +13,13 @@ dependencies = [
     "uvicorn",
     "fastapi",
     "httpx2>=2.16,<3",
+    "pyyaml>=6,<7",
 ]
 
 [dependency-groups]
 dev = [
     "ruff",
     "pytest",
-    "pyyaml>=6,<7",
 ]
 diagnosis = [
     "numpy>=2.5,<3",
@@ -29,7 +29,10 @@ diagnosis = [
 ]
 rainfall = [
     "numpy>=2.5,<3",
+    "pandas>=2.2,<4",
     "rasterio>=1.4,<2",
+    "xarray>=2025.1",
+    "xclim>=1.0,<2",
 ]
 
 [tool.ruff.lint]
