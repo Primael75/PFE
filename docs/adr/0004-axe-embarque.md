@@ -1,12 +1,95 @@
 # ADR-0004 - Embedded axis: an indoor drone driven by agents through MCP
 
-- **Status:** draft
-- **Date:** 28 November 2026; prices and funding updated 2 December 2026
+- **Status:** accepted for the architecture, the safety rules and the hardware
+  criteria; the hardware purchase is deferred to sprint 3 (see "Purchase")
+- **Date:** 28 November 2026; prices updated 2 December 2026; decision
+  4 December 2026
 - **Deciders:** project team
+- **Written by:** Messan (task M8: context, decision, safety rules, purchase,
+  consequences) and Mamadou (task MD4: hardware)
 
-The context, the options compared, the decision, the safety rules and the
-consequences are written with Messan (task M8). This draft holds the
-hardware section (task MD4).
+## Context
+
+- Deliverable v4.2 puts out of scope "outdoor drone, spraying of products,
+  and any physical action without explicit authorisation" (section 3.4).
+- Decisions already taken by the team for the embedded axis: water spraying
+  only, indoor flight over a model, explicit authorisation by a person
+  before any physical action.
+- The benchmark (task MD1, `docs/embedded/benchmark.md`) recommends a PX4
+  quadcopter driven through the MCP server `hieutachi/mavlink-mcp` (MIT).
+  The Crazyflie named in the sprint plan does not speak MAVLink and its
+  Python library is GPL (see "Licences").
+- The MD3 trial (`docs/trials/embedded-sitl.md`) passed on 27 November 2026:
+  an agent reads the state of a simulated PX4 drone through `mavlink-mcp` in
+  read-only mode, 2.0 s at p95, and the 8 tools able to move the drone are
+  rejected.
+- Regulation: EASA's draft acceptable means of compliance state that
+  Regulation (EU) 2019/947 "does not apply to indoor UAS operations"
+  (https://www.easa.europa.eu/ga/downloads/45385/en). The rules of the
+  building where the drone flies still apply: to confirm with the school
+  before the first flight.
+
+## Decision
+
+1. **Architecture.** An indoor PX4 quadcopter. The agent drives it through
+   `mavlink-mcp`, run as a separate service: agent -> MCP -> MAVLink -> PX4.
+   The same chain runs in simulation (PX4 SITL) and on the drone.
+2. **Scope.** Indoor flight over the model only; water only, never a
+   product; photos from the camera fixed above the model (see "Camera").
+3. **Read-only by default.** The tools that move the drone or switch the
+   pump stay disabled until the safety rules below are built and tested in
+   simulation.
+4. **Hardware criteria.** Option A or option B (see "Hardware") is chosen in
+   sprint 3, with the funding. Safety comes first: option A is eligible only
+   if a netted flying space or prop guards for 10" props are available
+   before the first flight; otherwise option B, whose guard ring is built in.
+5. **Purchase deferred to sprint 3**, for the reasons given in "Purchase".
+
+## Safety rules
+
+1. **Explicit authorisation.** Every physical action (arming, take-off,
+   mission start, pump) is proposed by the agent and executed only after a
+   person approves that exact action. The approval is logged. Until this
+   mechanism exists and is tested, the action tools stay disabled.
+2. **Safety pilot.** At every real flight, a person holds the radio
+   transmitter and can take over or stop the motors at any time. No tool
+   can disable this.
+3. **Simulation first.** Every mission is flown in simulation before it is
+   flown on the drone.
+4. **Flight volume.** A PX4 geofence and a height limit match the indoor
+   flying space; the drone never flies outdoors.
+5. **Water only**, at most the 20 ml tank.
+6. **People.** Nobody under the drone; only team members present during a
+   flight.
+7. **Batteries.** LiPo batteries charged under supervision, stored in a
+   safety bag.
+8. **Network.** The drone's MCP server is reachable only inside the team's
+   tailnet, and receives no user token unless one of its tools needs it.
+
+## Purchase
+
+**Status on 4 December 2026: not ordered, deferred to sprint 3.**
+
+Reasons:
+
+- **Funding not decided.** The team will contact the school's bodies, then
+  choose between a contribution of the members and the school's aid.
+- **Lot not confirmed.** The seller of option A has not answered the five
+  checks (see option A).
+- **No netted space or prop guards yet**, so option A is not eligible today
+  (decision 4).
+
+To decide in sprint 3: the funding, then option A or B, then the order.
+Until then, the axis works in simulation with the MD3 chain.
+
+## Options considered
+
+| Option | Verdict |
+| --- | --- |
+| **PX4 quadcopter driven through `mavlink-mcp`** | **Chosen**: MAVLink standard, same chain in simulation and on the drone, permissive licences |
+| Crazyflie (named in the sprint plan) | Not retained: no MAVLink, GPL Python library (see "Licences") |
+| Ready-made indoor PX4 drone (ModalAI Starling 2, ARK Pi6X Flow) | Not retained: out of budget (see "Hardware") |
+| Simulation only for the whole PFE | Not retained now; it becomes the fallback if no funding is found in sprint 3 |
 
 ## Hardware
 
@@ -249,3 +332,31 @@ owner, so it can be returned at the end of the project.
 - **Option B only:** frame fit of the 30.5 mm board in the Bee35 (advised
   against by SpeedyBee), the new MicoAir743-Lite board, and 7 to 20 days
   of delivery from outside the EU.
+
+## Consequences
+
+- **Positive:**
+  - the agent, the MCP server and the safety rules are tried in simulation
+    first, on the same chain as the real drone;
+  - nothing moves without a person's approval and a safety pilot;
+  - the hardware choice is made with the funding known, so no part is bought
+    twice.
+- **Negative and risks:**
+  - no real flight before the hardware is bought in sprint 3: the indoor
+    flights move later in the plan;
+  - the authorisation mechanism (rule 1) does not exist yet: it must be
+    built and tested before any action tool is enabled;
+  - `mavlink-mcp` needs fastmcp 2 while the project pins fastmcp 4: it runs
+    as a separate service, in its own environment;
+  - if no funding is found, the axis stays in simulation.
+- **To do (sprint 3):** contact the school's bodies and decide the funding;
+  choose option A or B and order; confirm the building's rules for indoor
+  flight; build and test the authorisation mechanism in simulation.
+
+## References
+
+- Deliverable v4.2, section 3.4 (out of scope), ENF-11.
+- Benchmark MD1: `docs/embedded/benchmark.md`.
+- Trial MD3: `docs/trials/embedded-sitl.md`.
+- EASA, draft AMC and GM to Regulation (EU) 2019/947:
+  https://www.easa.europa.eu/ga/downloads/45385/en.
