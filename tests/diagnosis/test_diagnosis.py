@@ -5,6 +5,7 @@ import pytest
 from fastmcp import Client
 
 from agritech.diagnosis import mcp_server
+from agritech.diagnosis.classifier import model_name
 from agritech.diagnosis.diagnosis import (
     OFF_TOPIC,
     OFF_TOPIC_CLASS,
@@ -34,6 +35,7 @@ class FakeClassifier:
 
 CONFIDENT = {"cassava_mosaic": 0.91, "maize_healthy": 0.06, "tomato_leaf_curl": 0.03}
 UNSURE = {"cassava_brown_spot": 0.41, "cassava_mosaic": 0.39, "maize_healthy": 0.2}
+OFF = {OFF_TOPIC_CLASS: 0.8, "maize_healthy": 0.2}
 
 
 def test_decide_returns_the_most_likely_class():
@@ -49,7 +51,7 @@ def test_decide_never_abstains_without_calibration():
 
 
 def test_decide_reports_off_topic_photos():
-    assert decide({OFF_TOPIC_CLASS: 0.8, "maize_healthy": 0.2}, 0.6) == (OFF_TOPIC, 0.8)
+    assert decide(OFF, 0.6) == (OFF_TOPIC, 0.8)
 
 
 def test_domain_returns_a_sourced_label():
@@ -65,6 +67,18 @@ def test_domain_returns_a_sourced_label():
 
 def test_domain_returns_none_for_unreadable_photos():
     assert diagnose_photo(FakeClassifier(CONFIDENT), b"%PDF-1.7", AS_OF) is None
+
+
+def test_model_name_gives_the_weights_version_and_the_calibration():
+    sha = "da24a99f6d601c9783289f0ebb83ed6ae2515a284e7f223a49247b67d178b551"
+    calibrated = {"temperature": 0.69, "threshold": 0.65, "date": "2026-12-01"}
+    assert model_name("best.pt", sha, 22, calibrated) == (
+        "Agritech diagnosis model (best.pt da24a99f, 22 classes, calibrated 2026-12-01)"
+    )
+    no_date = {"temperature": 0.69, "threshold": 0.65}
+    assert model_name("best.pt", sha, 22, no_date).endswith("22 classes, calibrated)")
+    # Missing calibration.json: it must show in every answer.
+    assert model_name("best.pt", sha, 22, {}).endswith("not calibrated)")
 
 
 @pytest.fixture
@@ -107,6 +121,15 @@ async def test_tool_reports_uncertain_photos(server):
 
 
 @pytest.mark.anyio
+async def test_tool_reports_off_topic_photos(server):
+    server(OFF)
+    async with Client(mcp_server.mcp) as client:
+        result = await client.call_tool("diagnose_photo", {"document_uid": "doc-1"})
+    assert result.structured_content["value"] == OFF_TOPIC
+    assert result.structured_content["uncertainty"] == 0.8
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("uid", ["doc-2", "unknown", "../doc-1"])
 async def test_tool_reports_missing_or_unreadable_photos(server, uid):
     async with Client(mcp_server.mcp) as client:
@@ -144,3 +167,4 @@ def test_torch_classifier_matches_the_training_contract(tmp_path):
     assert sum(probabilities.values()) == pytest.approx(1.0, abs=1e-5)
     assert classifier.threshold == 0.6
     assert classifier.probabilities(b"%PDF-1.7 not a photo") is None
+    assert classifier.name.endswith("3 classes, calibrated)")
