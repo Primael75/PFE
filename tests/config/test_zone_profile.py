@@ -68,7 +68,12 @@ def test_crop_ranges_are_ordered(path):
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_sources_carry_a_licence(path):
     for name, source in load(path)["sources"].items():
-        assert source.get("licence"), name
+        # Selling costs cite several sources, each under its own licence.
+        if "references" in source:
+            for key, reference in source["references"].items():
+                assert reference.get("licence"), f"{name}.{key}"
+        else:
+            assert source.get("licence"), name
 
 
 def test_zone_a_has_the_27_northern_communes():

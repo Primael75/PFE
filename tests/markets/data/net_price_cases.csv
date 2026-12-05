@@ -1,0 +1,11 @@
+case_id,product,quantity_kg,option,months,price_now,price_other,change_low,change_high,loss_low,loss_high,monthly_rate_low,monthly_rate_high,bag_kg,bag_price,transport_low,transport_high,expected_low,expected_high
+C01,maize,500,sell_now,0,300,,,,,,,,,,,,150000,150000
+C02,maize,1000,sell_now,0,275,,,,,,,,,,,,275000,275000
+C03,maize,500,store,3,300,,0.1,0.4,0.0306,0.0306,0.015,0.01583,100,1000,,,147828,191824
+C04,maize,500,store,3,300,,-0.05,0.2,0.0306,0.0306,0.015,0.01583,100,1000,,,126016,162742
+C05,sorghum,250,store,2,350,,0.0,0.15,0.0,0.0,0.015,0.01583,100,1000,,,81730,95000
+C06,maize,150,store,6,250,,0.2,0.6,0.0306,0.0306,0.015,0.01583,100,1000,,,38061,52789
+C07,maize,500,other_market,0,300,340,,,0.0165,0.0165,,,,,39.88,39.88,147255,147255
+C08,maize,500,other_market,0,300,320,,,0.0165,0.0165,,,,,30.0,45.0,134860,142360
+C09,sorghum,1000,other_market,0,350,400,,,0.01,0.01,,,,,39.88,39.88,356120,356120
+C10,maize,2000,other_market,0,300,330,,,0.0165,0.0165,,,,,25.0,40.0,569110,599110
