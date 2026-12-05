@@ -13,10 +13,16 @@ The diagnosis tool and the offline mode of the application, to all teams.
 
 ## Status
 Baseline model trained on CCMT (Ghana), scored per class on the validation
-split, H-T2 passed on the phone tested with the 32-bit ONNX export (see
-`docs/trials/ht2-latency.md`). Exposed to Fred as the MCP tool
-`diagnose_photo` (see below). Calibration (`calibration.json`) and the
-off-topic class come in sprint 2.
+split. Exposed to Fred as the MCP tool `diagnose_photo` (see below).
+
+- Calibration done (sprint 2): the model answers `uncertain` below its
+  threshold, and the diagnoses it gives are right 91.5 % of the time on the
+  validation split (`docs/trials/diagnosis-calibration.md`).
+- Off-topic photos measured (sprint 2): with the threshold alone, 19 false
+  diagnoses on 100, above the CA-05 limit of 5; the off-topic class is the
+  next step (`docs/trials/diagnosis-off-topic.md`).
+- H-T2: tool time on the server in `docs/trials/ht2-diagnosis-time.md`; the
+  phone measurement with the ONNX export is in `docs/trials/ht2-latency.md`.
 
 | Module | Role |
 | --- | --- |
@@ -24,6 +30,8 @@ off-topic class come in sprint 2.
 | `train.py` | Two-stage training; reads `train.csv` and `val.csv` only |
 | `evaluate.py` | Precision, recall and F1 per class on the validation split |
 | `latency.py` | Response time per photo with PyTorch (reference for H-T2) |
+| `calibration.py` | Temperature and "uncertain" threshold on the validation split; writes `calibration.json` |
+| `off_topic.py` | Counts false diagnoses on off-topic photos, through the same path as the tool |
 | `diagnosis.py` | Domain: turns class probabilities into a `SourcedValue` (class, `uncertain` or `off_topic`). No MCP, no PyTorch |
 | `classifier.py` | Adapter: the trained network behind the `Classifier` protocol, loaded and preprocessed through `model.py` |
 | `mcp_server.py` | Adapter, template case A: the tool `diagnose_photo(document_uid)`, served over streamable HTTP |
@@ -123,7 +131,7 @@ bytes from Knowledge Flow. The result is a `SourcedValue`:
 | --- | --- |
 | `value` | The class name (for example `cassava_mosaic`), `uncertain` when the confidence is below the calibrated threshold, or `off_topic` |
 | `unit` | `label` |
-| `source` | The model: file name and number of classes |
+| `source` | The model and its version: file name, start of the weights' SHA-256, number of classes, and `calibrated <date>` or `not calibrated` |
 | `as_of` | The day of the diagnosis: the photo's upload date is not known to the tool |
 | `uncertainty` | Confidence of the most likely class, between 0 and 1 |
 
@@ -143,8 +151,8 @@ uv sync --group diagnosis
 AGRITECH_PHOTO_DIR=/path/to/photos \
   uv run uvicorn agritech.diagnosis.mcp_server:create_app --factory --port 8078
 
-# Tool time on the server, over HTTP (complement to H-T2, see docs/trials/ht2-diagnosis-time.md)
-uv run python scripts/measure_ht2.py /path/to/photos --url http://127.0.0.1:8078/mcp --runs 50
+# Tool time on the server, over HTTP (H-T2, see docs/trials/ht2-diagnosis-time.md)
+uv run python scripts/measure_ht2.py --photo-dir /path/to/photos --out ht2-folder.json
 
 # In Fred: read photos from Knowledge Flow
 AGRITECH_KF_BASE_URL=http://<knowledge-flow-host>/knowledge-flow/v1 \
@@ -169,5 +177,16 @@ when the server starts.
 uses its `classes`, `img_size` and `state_dict`.
 
 `calibration.json` holds `temperature` (divides the scores before softmax)
-and `threshold` (abstention threshold), both computed on the validation set.
-Without it the model never abstains, and the server logs a warning.
+and `threshold` (abstention threshold), both computed on the validation set
+by `calibration.py`. Without it the model never abstains: the server logs a
+warning and every answer cites the model as `not calibrated`.
+
+| Field | Value |
+| --- | --- |
+| For the weights | `best.pt` of run1, SHA-256 `da24a99f...` |
+| Temperature | 0.6963 |
+| Threshold | 0.6547 |
+| Computed on | 1 December 2026 |
+| Details | `docs/trials/diagnosis-calibration.md` |
+
+New weights need a new `calibration.json`: the values belong to one model.
