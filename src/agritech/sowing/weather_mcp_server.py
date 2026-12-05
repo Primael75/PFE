@@ -16,6 +16,7 @@ from fastmcp import FastMCP
 from fastmcp.tools import ToolResult
 
 from agritech.core.logging_config import configure_logging
+from agritech.core.tool_call_log import ToolCallLogMiddleware
 from agritech.core.tool_output import missing_data
 from agritech.sowing.weather import (
     MAX_DAYS,
@@ -28,6 +29,7 @@ from agritech.sowing.weather import (
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP(name="agritech-weather")
+mcp.add_middleware(ToolCallLogMiddleware())
 client: OpenMeteoClient | None = None  # created on first use, replaced in tests
 
 
