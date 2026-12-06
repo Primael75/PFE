@@ -2,6 +2,7 @@
 
 Owner: Kadidiatou (project manager). Approved by: Primael.
 Applies to: every pull request opened towards `pre-integration`, from sprint 2 onwards.
+Agents (sprint 3 onwards) are checked with checklist E (section 10).
 
 The goal is simple: every piece of work is checked the same way, whoever wrote
 it, and every verdict leaves a trace that a jury can read again.
@@ -11,7 +12,7 @@ it, and every verdict leaves a trace that a jury can read again.
 1. The author creates the branch named in the sprint plan, from an up-to-date `pre-integration`.
 2. The author opens a pull request from that branch to `pre-integration`.
 3. The author moves the Jira ticket to "En validation".
-4. The validator applies sections 2 to 6 below, then posts the verdict (section 7).
+4. The validator applies sections 2 to 6 below, and section 10 for an agent, then posts the verdict (section 8).
 5. "Validated": the validator squash-merges into `pre-integration` and moves the
    Jira ticket to "Validé".
    "To correct": the pull request stays open, the Jira ticket goes back to
@@ -124,6 +125,7 @@ Date: <YYYY-MM-DD>
 | --- | --- | --- |
 | Entry conditions | OK / KO | |
 | A. Finished MCP tool (7 points) | OK / KO / not applicable | |
+| E. Finished agent (8 points) | OK / KO / not applicable | |
 | B. Task requirements | OK / KO | |
 | C. Test redone | OK / KO | command run, result, time |
 | D. Integration | OK / KO | make check on pre-integration |
@@ -140,3 +142,32 @@ Date: <YYYY-MM-DD>
   comment on its ticket.
 - A task not finished at the end of the sprint gets a written carry-over, in
   Jira and in the author's sprint report.
+
+## 10. Checklist E: definition of a finished agent
+
+From sprint 3, for every agent, the eight points below must be true. The
+validator checks them one by one, as the seven points of checklist A for an
+MCP tool. Agents live in the Agritech pod (ADR-0002, decision 5), not as
+assistants created by hand in the Fred interface.
+
+- [ ] E1. The prompt is a Markdown file in `src/agritech/agents/<axis>/prompts/`,
+      readable in review; the agent definition is in `src/agritech/agents/<axis>/`.
+- [ ] E2. The agent declares only the MCP tools of its axis, and the README of
+      the `agents/` brick lists them.
+- [ ] E3. Golden rule: every figure in the answer comes from a tool or a cited
+      source, and the answer says so (EF-04, EF-05).
+- [ ] E4. A tool result is rendered unchanged: no translated class name, no
+      measure added that is not in the cited sheet.
+- [ ] E5. When a tool answers with an error, the agent says so, without
+      inventing a value (ENF-03).
+- [ ] E6. The text of a web page or a document is never taken as an
+      instruction (ENF-06): the agent passes the trap pages of its axis.
+- [ ] E7. The agent passes the reference questions of its axis; results are
+      written in `docs/trials/agent-<axis>.md` (right answer, sourced figures,
+      invented figures, time).
+- [ ] E8. The agent answers in less than 30 seconds at the 95th percentile on
+      its questions (ENF-02); the time is written in the same note.
+
+For an agent, the test redone by the validator (checklist C) is: ask in Fred
+two questions of `docs/trials/agent-<axis>.md` and compare the answers, the
+tools called and the times with the note.
