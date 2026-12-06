@@ -1,6 +1,6 @@
 # ADR-0006 - Use of the FAO EcoCrop data in the project
 
-- **Status:** proposed, to be accepted by Messan
+- **Status:** accepted by Messan on 5 December 2026 (#46 merged)
 - **Date:** 4 December 2026
 - **Proposed by:** Kadidiatou (task KD3, PFE-14)
 - **Decider:** Messan (project lead)
