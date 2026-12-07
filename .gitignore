@@ -229,3 +229,4 @@ __marimo__/
 *.pt
 *.pth
 *.onnx
+src/agritech/diagnosis/weights/calibration.json

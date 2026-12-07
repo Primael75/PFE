@@ -58,17 +58,45 @@ def test_onset_criterion_is_complete(path):
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_sowing_window_is_complete(path):
+    section = load(path)["sowing_window"]
+    assert set(section) == {
+        "reference_years",
+        "end_percentile",
+        "risk_days",
+        "max_dry_spell_days",
+        "min_years",
+        "second_onset_method",
+    }
+    years = section["reference_years"]
+    assert years["first"] < years["last"]
+    # The second method only changes values of the onset criterion.
+    assert set(section["second_onset_method"]) <= CRITERION_FIELDS
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_crop_ranges_are_ordered(path):
     for crop in load(path)["crops"]:
-        for key in ("water_need_mm", "optimal_ph"):
-            low, high = crop[key]
-            assert low <= high, f"{crop['id']} {key}"
+        low, high = crop["water_need_mm"]
+        assert low <= high, f"{crop['id']} water_need_mm"
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_soil_ph_is_not_in_the_zone_profile(path):
+    # pH does not depend on the place: its single source is config/crops/ecocrop.yaml.
+    for crop in load(path)["crops"]:
+        assert "optimal_ph" not in crop, crop["id"]
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_sources_carry_a_licence(path):
     for name, source in load(path)["sources"].items():
-        assert source.get("licence"), name
+        # Selling costs cite several sources, each under its own licence.
+        if "references" in source:
+            for key, reference in source["references"].items():
+                assert reference.get("licence"), f"{name}.{key}"
+        else:
+            assert source.get("licence"), name
 
 
 def test_zone_a_has_the_27_northern_communes():

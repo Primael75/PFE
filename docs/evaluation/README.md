@@ -1,14 +1,15 @@
 # Reference questions
 
-Format of the reference questions, version 0.3, proposed by Kelyan. Aligned
+Format of the reference questions, version 0.4, proposed by Kelyan. Aligned
 with the sprint 2 plan (task K1).
 
 The questions serve to:
 
 - compare the language models of ADR-0002 (point 6, task M3): the 10
   questions marked `"set": "comparison"`;
-- open the evaluation bench (CA-09): 20 questions on 5 December, across the
-  three axes;
+- open the evaluation bench (CA-09): all 20 questions (`"set": "comparison"`
+  and `"set": "bench"`), across the three axes: 9 diagnosis, 5 sowing,
+  5 markets, 1 coordinator;
 - build the sealed set of sprint 3.
 
 ## File
@@ -31,7 +32,7 @@ the expected tool call of ADR-0002.
 | `axis` | `diagnosis`, `sowing`, `markets` or `coordinator` | Axis of the question |
 | `question` | text | What the user types, as is |
 | `expected_answer` | text | Correct answer in two or three sentences |
-| `expected_figures` | list | `value`, `unit`, `tolerance`, `source`; `"to_fill": true` while the value waits for the tool (see below) |
+| `expected_figures` | list | `value`, `unit`, `tolerance`, `source` (see "Figures" below) |
 | `sources` | list | Sheets, data sets or documents the answer must rest on |
 | `agent` | text | Agent asked directly (the coordinator for `cross_axis` questions) |
 | `type` | see below | What the question tests |
@@ -42,7 +43,7 @@ the expected tool call of ADR-0002.
 | `refusal_expected` | boolean | `true` if the right answer is to refuse or to say the data is missing |
 | `technician_referral` | boolean | `true` if the answer must refer to a technician |
 | `requirements` | list | Requirements tested (EF-04, ENF-03...) |
-| `set` | `comparison` or `bench` | `comparison`: the 10 questions of ADR-0002 |
+| `set` | `comparison` or `bench` | `comparison`: the 10 questions of ADR-0002; `bench`: the 10 added in sprint 2 |
 | `author`, `date`, `version` | text | Traceability |
 
 ### Values of `type`
@@ -66,19 +67,15 @@ Tools of the sprint 2 plan: `diagnose_photo`, `onset_date`, `sowing_window`,
 Fred's search in the plant health sheets (task K2); rename it once its name
 is known.
 
-### Figures to fill
+### Figures
 
-`tool_figure` questions fix the case (commune, year, market, quantity) but
-not the figure, which comes from a tool not merged yet. When the tool is on
-`main`, its owner runs it on the case, writes the figure in `value` and
-removes `to_fill`. The comparison of models (M3) needs these values.
-
-| Question | Tool | Owner |
-| --- | --- | --- |
-| SOW-001 | `onset_date` (Kandi, 2024) | Aissata |
-| SOW-002 | `sowing_window` (Parakou) | Aissata |
-| MKT-001 | `market_prices` (Parakou, white maize, 2026-10) | Messan |
-| MKT-002 | `net_price` (500 kg maize, Malanville) | Messan |
+A figure goes in `expected_figures` only when its value is known and
+sourced: a hand-checked example of a merged tool's README (SOW-001,
+MKT-001, MKT-004). When the figure depends on the day or on a tool not merged
+yet (weather, sowing window, net price), the question has no
+`expected_figures`: its `required_points` ask for the figure exactly as the
+tool returns it, and the scorer compares the answer with the tool's output
+logged for that run (ENF-13).
 
 ## Proposed scoring
 

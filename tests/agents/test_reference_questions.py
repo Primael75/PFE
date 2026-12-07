@@ -48,6 +48,12 @@ def test_comparison_set_covers_the_three_axes() -> None:
     assert axes["markets"] >= 3
 
 
+def test_bench_has_twenty_questions_on_the_three_axes() -> None:
+    axes = Counter(question["axis"] for question in load())
+    assert sum(axes.values()) >= 20
+    assert axes["diagnosis"] and axes["sowing"] and axes["markets"]
+
+
 def test_every_answer_cites_a_source_or_refuses() -> None:
     for question in load():
         assert question["sources"] or question["refusal_expected"], question["id"]
@@ -57,7 +63,8 @@ def test_figures_have_unit_and_source() -> None:
     for question in load():
         for figure in question["expected_figures"]:
             assert figure["unit"] and figure["source"], question["id"]
-            assert figure["value"] is not None or figure.get("to_fill"), question["id"]
+            assert figure["value"] is not None, question["id"]
+            assert "to_fill" not in figure, question["id"]
 
 
 def test_model_output_follows_diagnose_photo() -> None:
