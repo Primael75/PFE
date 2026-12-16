@@ -68,19 +68,66 @@
 
 ## Purchase
 
-**Status on 4 December 2026: not ordered, deferred to sprint 3.**
+**Status on 16 December 2026: not ordered. Fallback to simulation only until
+the funding is decided (decision block at the end of this section).**
 
-Reasons:
+The decision follows decisions 4 and 5, in this order:
 
-- **Funding not decided.** The team will contact the school's bodies, then
-  choose between a contribution of the members and the school's aid.
-- **Lot not confirmed.** The seller of option A has not answered the five
-  checks (see option A).
-- **No netted space or prop guards yet**, so option A is not eligible today
-  (decision 4).
+1. **Funding**: how much, from whom, and how a purchase is paid.
+2. **Option**: A if its conditions hold, otherwise B (decision 4).
+3. **Order**, or **fallback to simulation only**, recorded with its reason.
 
-To decide in sprint 3: the funding, then option A or B, then the order.
-Until then, the axis works in simulation with the MD3 chain.
+Until an order is placed, the axis works in simulation with the MD3 chain,
+and the approval gate of rule 1 is tested there (`docs/trials/embedded-approval.md`).
+
+### Conditions, as known on 15 December 2026
+
+| Condition | State | What settles it | Owner |
+| --- | --- | --- | --- |
+| Funding | Not decided: the school's bodies are to be contacted, then a choice between a contribution of the members and the school's aid | An amount and a payer | Primaël and Kadidiatou, with the teachers |
+| Seller's answers to the five checks (option A) | Not received | ESCs, radio protocol and band, battery cells, genuine Pixhawk 4, a working demo | To assign |
+| Netted flying space or 10" prop guards (option A) | None found: no guard for this frame and prop size on sale in France | A space with a net, or a printed guard tested on the bench | To assign |
+| Building rules for indoor flight | Not confirmed | The school's answer | To assign |
+| Wi-Fi link of option A | The DroneBridge ESP32-C6 Mini was in stock on 2 December and is **out of stock on 15 December**; the shop is closed from 31 December 2026 to 24 January 2027 | Another source of the same board, the DroneBridge firmware on another ESP32 board, or the lot's own telemetry radio if its band is legal | To assign |
+
+If the funding is not settled, or option A fails a check and option B does
+not fit the funding, the fallback is simulation only, as the options table
+already says.
+
+### Quote, option A, prices read on 15 December 2026
+
+Prices of 2 December 2026 re-read on the supplier's page on 15 December,
+except the lot, the connectors and the printed parts.
+
+| Item | Price (EUR, incl. VAT) | Supplier | State on 15 December |
+| --- | ---: | --- | --- |
+| Used lot (F450, Pixhawk 4, PM07, GPS, telemetry, 2 batteries, chargers, transmitter) | 250.00 | Private seller | Not bought; listing of 25 November not re-checked; checks unanswered |
+| MicoAir MTF-01 flow and distance sensor | 26.69 | rotorama.com | In stock, same price |
+| DroneBridge ESP32-C6 Mini board | 26.39 (21.99 excl. VAT) | drone-bridge.com | **Out of stock**; shop closed 31 December to 24 January; shipping shown at checkout |
+| Cytron micro submersible pump | 2.95 | kubii.com | In stock (31), same price |
+| Pololu RC switch with MOSFET #2802 | about 12.10 (USD 10.95 + VAT; EU price not confirmed) | pololu.com | In stock (468), same price in USD; shipping to France not shown |
+| XT30/XT60 adapters and LiPo safety bag | 13.70 | drone-fpv-racer.com | Not re-checked since 27 November |
+| Prop guards or net, water tank and nozzle | not confirmed | 3D printing | Not started |
+| **Drone total** | **about 332** | | Shipping not included |
+| Logitech C920 camera | 99.95 (plus 0.05 recycling charge) | ldlc.com | In stock, same price |
+| **Total** | **about 432** | | Worst case about 619 (see the five checks) |
+
+Option B was not re-read on 15 December: its prices are those of 2 December.
+
+### Decision block
+
+| | |
+| --- | --- |
+| Decision date | 16 December 2026 |
+| Funding (amount, payer, how it is paid) | Not decided. Primaël and Kadidiatou are to find a slot with the teachers to settle it |
+| Option retained, with the conditions met | None: no option can be bought without funding. Option A also still lacks the seller's answers, a net or prop guards, and a Wi-Fi board in stock |
+| Cost, shipping included | None committed; the option A quote above is about 432 EUR, shipping excluded |
+| Expected delivery date | None |
+| Order placed (date, supplier), or fallback to simulation with its reason | **Fallback to simulation only**, because the funding is not decided. The axis keeps the MD3 chain and the approval gate tested in PX4 SITL |
+| Items lent or paid by someone else, and their owner | None |
+
+This decision is reopened once the funding is settled: the order then follows
+the three steps above, with the quote re-read on that day.
 
 ## Options considered
 
