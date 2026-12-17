@@ -53,20 +53,26 @@ days from that date. One year out of 15 is 6.7 points.
 ### Fixed window (reference)
 
 The advice that does not depend on the commune: **one window and one risk per
-date for all 27 communes**, computed on the same calibration years.
+date for every commune of the zone**, computed on the same calibration years.
+The rule holds for any zone profile; only its result depends on the zone.
 
-- **Dates:** the median start and the median end of the 27 commune windows of
-  1981-2010 (nearest rank, as the tool). From the windows of
-  `src/agritech/sowing/README.md`: **05-07 to 05-18**.
-- **Risk of each date:** the zone risk on 1981-2010, that is the share of the
-  810 commune-years (27 x 30) with a dry run of more than 7 days in the 30
-  days from that date.
+- **Dates:** the median start and the median end of the commune windows of the
+  zone over the calibration years (nearest rank, as the tool).
+- **Risk of each date:** the zone risk over the calibration years, that is the
+  share of all commune-years with a dry run longer than the profile allows in
+  the risk period from that date.
+
+For zone A, from the windows of `src/agritech/sowing/README.md` (1981-2010):
+**05-07 to 05-18**, and the risk of each date over 810 commune-years
+(27 x 30).
 
 This definition is a proposal: the J1 review froze the comparison with a
 fixed window but not the window itself. **To be confirmed by Kadidiatou when
-this plan is merged.** A published agricultural calendar for northern Benin
-was not found with a citable source; if one is given before the measurement,
-it is added as a second fixed window, reported apart.
+this plan is merged.** A published agricultural calendar was not chosen: none
+was found with a citable source for northern Benin, and such calendars differ
+from one country to another, while this rule is computed the same way in
+every zone. If one is given before the measurement, it is added as a second
+fixed window, reported apart.
 
 ## Metric
 
@@ -75,6 +81,11 @@ difference between the predicted risk and the observed frequency, in
 percentage points.
 
 **Zone gap:** mean of the 27 commune gaps, each commune counting the same.
+The verdict is on the zone gap; the J1 words "per commune" are read as "a gap
+computed for each commune, then averaged over the zone" (team decision,
+December 2026). Every commune gap is reported: with 15 test years, one or two
+communes out of 27 above 10 points are expected by chance alone, so a rule
+on each commune would refute a sound method.
 
 Both are computed twice:
 
@@ -144,6 +155,23 @@ H-A holds only if part 1 holds and part 2 says "better".
   extension service.
 - **CHIRPS is a satellite and station estimate**, not a rain gauge in each
   commune: both periods share its errors.
+
+## Applying the plan to another zone
+
+The plan is written for zone A, but nothing in it is specific to zone A:
+the rules come from the zone profile (onset criteria, risk period, dry run,
+reference years), the fixed window is computed from the zone's own commune
+windows, and the threshold is the J1 one. For zone B (Niger), the same
+measurement runs with `config/zones/zone-b.yaml`, with its own locked test
+file and its own result note. Limits for other places:
+
+- **Two rainy seasons** (south of Benin, for example): one search window a
+  year does not fit; such a zone needs a profile with two seasons first.
+- **Rainfall source:** CHIRPS covers 50° S to 50° N only.
+- **Years:** the calibration needs 30 years and the test years must come
+  after them; CHIRPS starts in 1981.
+- **Onset criteria** come from West Africa (Sivakumar, ANACIM): another
+  region puts its own published criteria in its profile.
 
 ## Steps and owners
 
