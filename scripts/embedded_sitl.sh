@@ -24,5 +24,17 @@ trap 'kill $px4_pid 2>/dev/null || true' EXIT
 until "$bin/px4-mavlink" status >/dev/null 2>&1; do sleep 1; done
 # PX4's own API link stays on localhost; this one reaches mavlink-mcp on the target.
 "$bin/px4-mavlink" start -x -u 14600 -r 4000000 -o 14540 -t "$target" -m onboard
+
+# ADR-0004 safety rule 4: the geofence and the height limit live on the autopilot
+# too, so they hold even if a command bypasses the approval gate. The values must
+# match the flying space (see docs/trials/embedded-approval.md).
+# GF_ACTION 2 = Hold: the drone stops where it is, a person decides what next.
+radius="${GEOFENCE_RADIUS_M:-20}"
+height="${GEOFENCE_HEIGHT_M:-3}"
+"$bin/px4-param" set GF_ACTION 2
+"$bin/px4-param" set GF_MAX_HOR_DIST "$radius"
+"$bin/px4-param" set GF_MAX_VER_DIST "$height"
+echo "PX4 geofence: ${radius} m around home, ${height} m high, action Hold"
+
 echo "PX4 SITL running; MAVLink API link to $target:14540"
 wait $px4_pid
