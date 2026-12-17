@@ -1,11 +1,9 @@
-# Values for Fred's release that declare Agritech's MCP server, passed in
-# addition to Synthia's:
+# Agritech's MCP servers in Fred's release, applied on top of the factory's values:
 #
-#   make k3d-app APP=fred RELEASE=3.13.0 \
-#     VALUES="<synthia-app>/deploy/k3d/fred-runtime.yaml <this file>"
+#   make k3d-app APP=fred RELEASE=3.21.0 VALUES="$HOME/projet/PFE/deploy/k3d/fred-values.yaml"
 #
-# Helm replaces lists: any other mcp_catalog_external entry must be added
-# here, in the same list.
+# Servers run on the cluster host, which k3d names host.k3d.internal on every platform.
+# Helm replaces lists: any other mcp_catalog_external entry must be added here.
 applications:
   fred-agents:
     mcp_catalog_external:
@@ -17,7 +15,7 @@ applications:
           prompt_group_title: "Agritech photo"
           enabled: true
           transport: "streamable_http"
-          url: "http://host.docker.internal:8077/mcp"
+          url: "http://host.k3d.internal:8077/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
         - id: "mcp-agritech-diagnosis"
@@ -28,7 +26,7 @@ applications:
           prompt_group_title: "Agritech diagnosis"
           enabled: true
           transport: "streamable_http"
-          url: "http://host.docker.internal:8078/mcp"
+          url: "http://host.k3d.internal:8078/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
         # Simulated drone (PX4 SITL) served from the embedded axis PC. Pods cannot reach
@@ -44,6 +42,6 @@ applications:
           prompt_group_title: "Agritech drone"
           enabled: true
           transport: "streamable_http"
-          url: "http://host.docker.internal:8766/agent/mcp"
+          url: "http://host.k3d.internal:8766/agent/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
