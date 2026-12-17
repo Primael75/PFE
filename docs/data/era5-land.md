@@ -42,5 +42,12 @@ never from the band order (`src/agritech/data/era5.py`, tested).
   EcoCrop ranges.
 - **One season for every crop:** May to October fits the annual crops
   (cycles of 90 to 130 days); cassava stays in the field longer.
-- **Not downloaded yet** on 2026-12-17: the download needs a Climate Data
-  Store account of the team.
+
+## Download of 2026-12-17
+
+| Field | Value |
+| --- | --- |
+| Request | product monthly averaged reanalysis, variable 2m temperature, years 1981-2010, all months, time 00:00, area north 12.6, west 0.6, south 8.3, east 4.1, NetCDF, unarchived |
+| File | `temp_era5.nc` (888 KB, NetCDF-4), outside Git |
+| Content | 360 bands (30 years x 12 months), January 1981 to December 2010 read from `valid_time` (seconds since 1970-01-01); 36 x 44 cells of 0.1 degree; Kelvin |
+| Result | `era5_land_t2m_may_oct_1981_2010.tif`: 180 months averaged (May to October), 23.1 to 29.7 degrees C; Karimama 29.1, Parakou 25.2, Natitingou 24.5 |

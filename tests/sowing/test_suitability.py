@@ -311,3 +311,22 @@ async def test_unknown_commune_is_an_error(maps):
     result = await call(commune="Cotonou")
     assert result.is_error
     assert "not a commune of zone zone-a" in result.content[0].text
+
+
+@pytest.mark.anyio
+async def test_tool_on_the_real_kandi_samples(monkeypatch):
+    # Values of the README example (zone maps of 2026-12-17, cut around Kandi).
+    monkeypatch.setenv("AGRITECH_SUITABILITY_DIR", str(DATA / "suitability"))
+    monkeypatch.setenv("AGRITECH_BOUNDARIES_DIR", str(DATA / "boundaries"))
+    monkeypatch.delenv("AGRITECH_ZONE_PROFILE", raising=False)
+    result = await call(commune="Kandi")
+    ph, rain, temperature, *scores = result.structured_content["values"]
+    assert (ph["value"], ph["uncertainty"]) == (6.0, {"low": 5.9, "high": 6.1})
+    assert (rain["value"], temperature["value"]) == (1033, 27.3)
+    assert [(s["crop"], s["value"], s["limiting"]) for s in scores] == [
+        ("maize", 1.0, []),
+        ("sorghum", 0.98, ["rainfall_mm"]),
+        ("cassava", 1.0, []),
+        ("cowpea", 1.0, []),
+    ]
+    assert ph["as_of"] == "2021-04-22" and rain["as_of"] == "2010-12-31"

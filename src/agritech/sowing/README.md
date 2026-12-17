@@ -353,7 +353,7 @@ the place, then one score per crop.
 | --- | --- | --- | --- |
 | `soil_ph` | `6.1` | `pH` | mean plus and minus one standard deviation |
 | `rainfall_mm` | `1222` | `mm/year` | none |
-| `temperature_c` | from ERA5-Land | `degrees C` | none |
+| `temperature_c` | `25.2` | `degrees C` | none |
 | `score`, one per crop | `0.9` | `score 0-1` | range with the soil pH uncertainty |
 
 Each score cites its EcoCrop record (sorghum: rainfall from record 1982) and
@@ -364,7 +364,7 @@ maps or without a prediction (water, rock, town).
 
 ### Data, prepared once
 
-Three maps, outside Git, in `AGRITECH_SUITABILITY_DIR` (team Drive), with the
+Three maps, prepared on 2026-12-17, outside Git, in `AGRITECH_SUITABILITY_DIR` (team Drive), with the
 file names of the zone profile:
 
 ```bash
@@ -379,31 +379,87 @@ uv run python scripts/era5_land_temperature.py --input <era5_land.nc> \
 
 ### Example call
 
-With the soil pH and rainfall maps of 2026-12-17, at the centre of each
-commune (`commune="Parakou"`, ...):
+From the repository root, on the real samples kept in `tests/sowing/data`
+(the three maps cut around Kandi, and the Kandi polygon):
 
-| Commune | Soil pH (0-20 cm) | Rainfall 1981-2010 |
-| --- | --- | --- |
-| Parakou | 6.1 (5.9 to 6.3) | 1,222 mm |
-| Kandi | 6.0 (5.9 to 6.1) | 1,033 mm |
-| Natitingou | 5.8 (5.6 to 6.0) | 1,208 mm |
-| Karimama | 6.4 (6.3 to 6.5) | 818 mm |
-| Djougou | 5.9 (5.8 to 6.0) | 1,230 mm |
+```bash
+uv sync --group rainfall
+uv run --group rainfall python scripts/call_crop_suitability.py --commune Kandi
+```
 
-The scores and the README example with its full output come with the
-temperature map (ERA5-Land, not downloaded yet: see Limits).
+Result, checked on 2026-12-17 (sources shortened here, given in full by the
+tool):
+
+```text
+Conditions at Kandi (centre of the commune: 11.2104, 2.9665):
+- soil_ph: 6.0 pH (one standard deviation: 5.9 to 6.1); source: iSDAsoil ...
+- rainfall_mm: 1033.0 mm/year; source: CHIRPS v3 daily ..., mean annual total 1981-2010 ...
+- temperature_c: 27.3 degrees C; source: ERA5-Land monthly means, 2 m temperature, May-October 1981-2010 ...
+Crop suitability, from 0 (outside the crop's tolerance) to 1 (optimal); not a yield:
+- maize: 1.0 (range 1.0 to 1.0 with the soil pH uncertainty), limiting factor: none; source: FAO EcoCrop, Zea mays, record 2175 ...
+- sorghum: 0.98 (range 0.98 to 0.98 ...), limiting factor: rainfall_mm; source: FAO EcoCrop, Sorghum bicolor, record 48747 (rainfall: record 1982) ...
+- cassava: 1.0 (...), limiting factor: none ...
+- cowpea: 1.0 (...), limiting factor: none ...
+```
+
+With the maps of the whole zone: `--maps-dir <AGRITECH_SUITABILITY_DIR>
+--boundaries-dir <AGRITECH_BOUNDARIES_DIR>`.
+
+### Suitability of zone A
+
+Computed on 2026-12-17 at the centre of each commune (limiting factor in
+brackets):
+
+| Commune | pH | Rainfall (mm) | Temp. (degrees C) | Maize | Sorghum | Cassava | Cowpea |
+| --- | ---: | ---: | ---: | --- | --- | --- | --- |
+| Banikoara | 6.0 | 1018 | 27.3 | 1.00 | 0.99 (rain) | 1.00 | 1.00 |
+| Gogounou | 6.1 | 1047 | 26.6 | 1.00 | 0.98 (rain) | 1.00 | 1.00 |
+| Kandi | 6.0 | 1033 | 27.3 | 1.00 | 0.98 (rain) | 1.00 | 1.00 |
+| Karimama | 6.4 | 818 | 28.6 | 1.00 | 1.00 | 0.64 (rain) | 1.00 |
+| Malanville | 6.0 | 1122 | 28.6 | 1.00 | 0.94 (rain) | 1.00 | 1.00 |
+| Segbana | 5.9 | 1049 | 26.9 | 1.00 | 0.98 (rain) | 1.00 | 1.00 |
+| Boukombe | 6.0 | 1070 | 25.8 | 1.00 | 0.96 (rain) | 1.00 | 1.00 |
+| Kerou | 5.9 | 1091 | 26.4 | 1.00 | 0.95 (rain) | 1.00 | 1.00 |
+| Kobli | 5.9 | 1086 | 26.9 | 1.00 | 0.96 (rain) | 1.00 | 1.00 |
+| Kouande | 6.0 | 1193 | 25.1 | 1.00 | 0.90 (rain) | 1.00 | 1.00 |
+| Materi | 6.0 | 1003 | 27.4 | 1.00 | 1.00 (rain) | 1.00 | 1.00 |
+| Natitingou | 5.8 | 1208 | 24.9 | 0.99 (rain) | 0.90 (rain) | 1.00 | 1.00 |
+| Pehunco | 6.0 | 1171 | 25.6 | 1.00 | 0.91 (rain) | 1.00 | 1.00 |
+| Tanguieta | 6.1 | 1004 | 27.4 | 1.00 | 1.00 (rain) | 1.00 | 1.00 |
+| Toucountouna | 5.9 | 1197 | 25.0 | 1.00 | 0.90 (rain) | 1.00 | 1.00 |
+| Bembereke | 5.9 | 1133 | 26.0 | 1.00 | 0.93 (rain) | 1.00 | 1.00 |
+| Kalale | 6.0 | 1177 | 26.2 | 1.00 | 0.91 (rain) | 1.00 | 1.00 |
+| N'dali | 6.1 | 1213 | 25.5 | 0.98 (rain) | 0.89 (rain) | 1.00 | 1.00 |
+| Nikki | 5.9 | 1081 | 25.4 | 1.00 | 0.96 (rain) | 1.00 | 1.00 |
+| Parakou | 6.1 | 1222 | 25.2 | 0.96 (rain) | 0.89 (rain) | 1.00 | 1.00 |
+| Perere | 6.0 | 1184 | 25.2 | 1.00 | 0.91 (rain) | 1.00 | 1.00 |
+| Sinende | 5.9 | 1154 | 25.6 | 1.00 | 0.92 (rain) | 1.00 | 1.00 |
+| Tchaourou | 5.8 | 1219 | 25.2 | 0.97 (rain) | 0.89 (rain) | 1.00 | 1.00 |
+| Bassila | 5.9 | 1255 | 25.2 | 0.91 (rain) | 0.87 (rain) | 1.00 | 1.00 |
+| Copargo | 5.9 | 1283 | 24.7 | 0.86 (rain) | 0.86 (rain) | 1.00 | 1.00 |
+| Djougou | 5.9 | 1230 | 25.2 | 0.95 (rain) | 0.88 (rain) | 1.00 | 1.00 |
+| Ouake | 6.0 | 1349 | 24.8 | 0.75 (rain) | 0.83 (rain) | 1.00 | 1.00 |
+
+Sorghum at Materi and Tanguieta: 0.998, shown 1.00, still limited by
+rainfall (1,003 and 1,004 mm, just above its optimum of 1,000 mm).
 
 ### Response time (ENF-01, limit 3 s)
 
-Measured on 2026-12-17, 20 calls on 5 communes, three maps read at each call
-(the temperature map was a constant placeholder, for the timing only):
-median 0.034 s, max 0.126 s.
+Measured on 2026-12-17, three maps read at each call: on the zone maps,
+Parakou 0.116 s (first call) and 0.033 s (second); on the Kandi samples,
+0.116 s and 0.058 s; over 20 calls on 5 communes, median 0.034 s, max
+0.126 s.
 
 ### Limits
 
-- **Temperature map not prepared yet:** the download of ERA5-Land needs a
-  Climate Data Store account of the team; until then the tool answers with an
-  explicit error naming the missing map.
+- **Little difference between crops in zone A:** soil pH (5.8 to 6.4) and
+  growing-season temperature (24.7 to 28.6 degrees C) are in the optimal
+  range of the four crops at every commune centre; only rainfall lowers a
+  score (maize and sorghum in the wet south, cassava at Karimama). Ranking
+  crops (EF-13) will need more than these three factors: the season, the
+  weather and the prices, as EF-13 states.
+- **A map not prepared** (for example after a change of months in the
+  profile) gives an explicit error naming the missing file.
 - **Three factors only:** EcoCrop also has soil depth, texture, fertility
   and salinity, not in `config/crops/ecocrop.yaml`; a crop can score 1 on a
   shallow or stony soil.
