@@ -75,6 +75,19 @@ def test_sowing_window_is_complete(path):
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_crop_suitability_is_complete(path):
+    section = load(path).get("crop_suitability")
+    if section is None:
+        pytest.skip("zone without crop suitability")
+    years = section["reference_years"]
+    assert years["first"] < years["last"]
+    assert set(section["growing_season_months"]) <= set(range(1, 13))
+    for layer in ("soil_ph", "rainfall", "temperature"):
+        assert {"file", "name", "url", "as_of"} <= set(section[layer]), layer
+        assert "CC BY" in section[layer]["name"], layer
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_crop_ranges_are_ordered(path):
     for crop in load(path)["crops"]:
         low, high = crop["water_need_mm"]

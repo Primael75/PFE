@@ -81,6 +81,37 @@ sowing_window:
     window_threshold_mm: 20
     max_dry_spell_days: 20
 
+# Crop suitability at a point (EF-12): the place side of the EcoCrop model.
+# The crop side, the EcoCrop ranges, is config/crops/ecocrop.yaml. Files are
+# prepared once by the scripts named below, outside Git, in
+# AGRITECH_SUITABILITY_DIR; a change of months or years means running the
+# script again.
+crop_suitability:
+  reference_years: {first: 1981, last: 2010}
+  # EcoCrop temperature is the mean over the growing season: the rainy
+  # season of zone A, from the sowing windows (May) to the harvest of the
+  # annual crops (cycles of 90 to 130 days, up to October).
+  growing_season_months: [5, 6, 7, 8, 9, 10]
+  soil_ph:
+    # scripts/isdasoil_ph_crop.py: band 1 mean, band 2 standard deviation.
+    file: isdasoil_ph_0_20_zone_a.tif
+    name: iSDAsoil, soil pH (H2O) 0-20 cm, predicted mean and standard deviation (iSDA, CC BY 4.0)
+    url: https://registry.opendata.aws/isdasoil/
+    as_of: 2021-04-22
+  rainfall:
+    # scripts/rainfall_normal.py: mean annual total over the reference years.
+    file: chirps_v3_annual_mean_1981_2010.tif
+    name: CHIRPS v3 daily (Climate Hazards Center, UCSB, CC BY 4.0), mean annual total 1981-2010
+    url: https://www.chc.ucsb.edu/data/chirps3
+    as_of: 2010-12-31
+  temperature:
+    # scripts/era5_land_temperature.py: mean 2 m temperature of the months
+    # above over the reference years.
+    file: era5_land_t2m_may_oct_1981_2010.tif
+    name: ERA5-Land monthly means, 2 m temperature, May-October 1981-2010 (Copernicus Climate Change Service, CC BY 4.0); contains modified Copernicus Climate Change Service information
+    url: https://doi.org/10.24381/cds.68d2bb30
+    as_of: 2010-12-31
+
 # Indicative FAO ranges for a crop in optimal conditions: the high end for a
 # long cycle, the low end for a short one. cycle_days gives the end of the
 # useful season (EF-10). Ids match the crop names of the markets brick.

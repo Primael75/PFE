@@ -92,3 +92,21 @@ uv run python scripts/chirps_by_commune.py --tif-dir <GeoTIFFs> \
     Toucountouna Bembereke Kalale "N'dali" Nikki Parakou Perere Sinende \
     Tchaourou Bassila Copargo Djougou Ouake
 ```
+
+## Mean annual rainfall 1981-2010, for `crop_suitability`
+
+The crop suitability tool compares the annual rainfall of a place with the
+EcoCrop ranges. `scripts/rainfall_normal.py` sums each year of the yearly
+GeoTIFFs and averages the reference years of the zone profile
+(`crop_suitability.reference_years`); a pixel-year with a missing or
+impossible day is left out, and band 2 counts the years kept.
+
+```bash
+uv run python scripts/rainfall_normal.py --tif-dir <GeoTIFFs> \
+    --out chirps_v3_annual_mean_1981_2010.tif
+```
+
+Run on 2026-12-17: 4,819 pixels of the Benin export, all with the 30 years,
+650 to 1,790 mm (the export covers the whole of Benin). Over zone A, the mean
+of each commune's pixels runs from 838 mm (Karimama) to 1,344 mm (Ouake),
+median 1,161 mm. The file goes in `AGRITECH_SUITABILITY_DIR`, outside Git.
