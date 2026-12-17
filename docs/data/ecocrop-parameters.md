@@ -65,6 +65,15 @@ harvest, for all varieties of the species.
    temporary: record 1982 describes sweet sorghum, not the grain sorghum of
    zone A, and the median annual total of zone A (1,143 mm) is above its
    optimal maximum (1,000 mm). A4 checks it before relying on it.
+   **A4 check (17 December 2026):** with record 1982, the rainfall score of
+   sorghum on the mean annual rainfall 1981-2010 of each commune (CHIRPS v3,
+   mean of the commune's pixels) runs from 0.83 (Ouake, 1,344 mm) to 1
+   (Karimama, Malanville, Kandi, Banikoara, below 1,010 mm); 25 of the 27
+   communes are above 1,000 mm, median 1,161 mm. With record 48747 every
+   commune would score 0. Rainfall therefore lowers sorghum a little in the
+   wettest communes and never rules it out: record 1982 is kept for
+   `crop_suitability`, still as sweet sorghum, until a grain sorghum source
+   is found.
 2. **Species, not varieties.** The ranges cover every variety of a species:
    the maize cycle runs from 65 to 365 days. The local varieties of northern
    Benin are shorter; the season length in `config/zones/zone-a.yaml`

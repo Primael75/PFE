@@ -28,12 +28,30 @@ texture, organic matter and nitrogen.
   instead of reporting a false interval.
 - Each property is a list, even with one element.
 
+## Open maps, used by `crop_suitability` (A4)
+
+Team 1 decision (17 December 2026): the soil tool reads the **open maps**,
+cut once for the zone, not the API (personal use only). Checked on
+2026-12-17:
+
+| Field | Value |
+| --- | --- |
+| Access | public bucket `s3://isdasoil` (region us-west-2), no account: https://isdasoil.s3.amazonaws.com/ ; page https://registry.opendata.aws/isdasoil/ |
+| Licence | CC BY 4.0 (registry page and iSDAsoil FAQ); citation asked by the registry: "iSDAsoil was accessed on DATE from https://registry.opendata.aws/isdasoil" |
+| File | `soil_data/ph/ph.tif`, one cloud-optimised GeoTIFF for Africa (about 28 GB), with its description `soil_data/ph/ph.json` |
+| Grid | EPSG:3857 (Web Mercator), 30 m; a point in latitude and longitude is projected first |
+| Bands | 1 `mean_0_20`, 2 `mean_20_50`, 3 `stdev_0_20`, 4 `stdev_20_50` (`ph.json`); 8-bit, no data 255 |
+| Conversion | `"back-transformation": "x/10"` in `ph.json`: a stored 64 is pH 6.4 |
+| Date of the data | files of the bucket dated 22 and 23 April 2021 (listing of the bucket): `as_of` 2021-04-22 |
+| Cut for zone A | `scripts/isdasoil_ph_crop.py`: the window of the 27 communes plus 0.05 degree, bands 1 and 3, converted to pH, 11,789 x 15,212 pixels, 87 MB; 179,278,861 pixels with a value out of 179,334,268 (99.97 %), pH 4.4 to 7.5; read in about 2.5 minutes on 2026-12-17 |
+| Check | the point of Parakou (9.35 N, 2.6167 E) read in the full map: 64, 64, 3, 3, that is pH 6.4 at both depths, standard deviation 0.3 |
+
+The cut file stays outside Git, in `AGRITECH_SUITABILITY_DIR` (team Drive),
+with the name given in `config/zones/zone-a.yaml` (`crop_suitability`).
+
 ## Open points
 
 - **The API account is for personal use.** H-T5 (24 calls, once, for a
-  trial) fits it; an MCP tool calling the API for every farmer's question
-  does not. Before building the soil tool, either obtain a professional
-  account, or read the same maps from the open bulk files (AWS Registry of
-  Open Data, CC BY 4.0) once, like CHIRPS, without calling the API.
-- `as_of`: the exact publication day of the article is not recorded yet;
-  until then only the year 2021 is known, and no day must be invented.
+  trial) fits it; the MCP tool reads the open maps instead (section above).
+- `as_of`: the publication day of the article is not recorded; the open
+  maps carry the date of their files (2021-04-22).

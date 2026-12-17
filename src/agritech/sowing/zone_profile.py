@@ -1,9 +1,10 @@
 """Zone profile: the place parameters of a zone, read from config/zones/ (EF-01)."""
 
+from datetime import date
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from agritech.core.tool_output import Source
 from agritech.sowing.onset import OnsetCriterion
@@ -12,6 +13,27 @@ from agritech.sowing.window import WindowSettings
 DEFAULT_PROFILE = (
     Path(__file__).resolve().parents[3] / "config" / "zones" / "zone-a.yaml"
 )
+
+
+class PlaceLayer(BaseModel):
+    """One prepared map of the place: its file, source and data date."""
+
+    model_config = ConfigDict(frozen=True)
+
+    file: str
+    source: Source
+    as_of: date
+
+
+class SuitabilitySettings(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    first_year: int
+    last_year: int
+    growing_season_months: tuple[int, ...] = Field(min_length=1)
+    soil_ph: PlaceLayer
+    rainfall: PlaceLayer
+    temperature: PlaceLayer
 
 
 class ZoneProfile(BaseModel):
@@ -26,6 +48,7 @@ class ZoneProfile(BaseModel):
     rainfall_file_pattern: str
     boundaries_file: str
     sowing_window: WindowSettings
+    crop_suitability: SuitabilitySettings | None = None
 
     def find_commune(self, name: str) -> str | None:
         """Commune as spelled in the profile, ignoring case ("kandi" -> "Kandi")."""
@@ -47,6 +70,28 @@ def load_zone_profile(path: Path = DEFAULT_PROFILE) -> ZoneProfile:
         rainfall_file_pattern=rainfall["file_pattern"],
         boundaries_file=raw["sources"]["boundaries"]["file"],
         sowing_window=_window_settings(raw),
+        crop_suitability=_suitability_settings(raw),
+    )
+
+
+def _suitability_settings(raw: dict) -> SuitabilitySettings | None:
+    # A zone without this section has no crop suitability, not a wrong one.
+    section = raw.get("crop_suitability")
+    if section is None:
+        return None
+    layers = {
+        name: PlaceLayer(
+            file=section[name]["file"],
+            source=Source(name=section[name]["name"], url=section[name].get("url")),
+            as_of=section[name]["as_of"],
+        )
+        for name in ("soil_ph", "rainfall", "temperature")
+    }
+    return SuitabilitySettings(
+        first_year=section["reference_years"]["first"],
+        last_year=section["reference_years"]["last"],
+        growing_season_months=tuple(section["growing_season_months"]),
+        **layers,
     )
 
 
