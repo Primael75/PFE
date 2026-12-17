@@ -3,10 +3,15 @@
 Owner: Aissata (team 1). Sprint 3, task A6. Measurement as soon as this plan
 is merged, ahead of sprint 5.
 
-**Hypothesis H-A (specification, CA-03):** the dry-spell risk that
-`sowing_window` computes from past rainfall says how often a sowing fails in
-the following years, commune by commune, and does so better than one fixed
-window for the whole zone. **Threshold frozen at J1**
+**Hypothesis H-A (specification, CA-03):** "Le risque de faux départ
+calculé sur 1981-2010 prévoit la fréquence observée sur 2011-2025, mieux
+qu'une fenêtre fixe". **Refuted if** (specification): "écart au-delà du seuil
+J1, ou pas meilleur que la fenêtre fixe".
+
+**False start, as measured here:** a sowing followed, within the 30 days
+after it, by a dry run of more than 7 days, which kills the seedlings and
+forces a second sowing. It is the risk that `sowing_window` returns for each
+date of the window. **Threshold frozen at J1**
 (`docs/sprints/s1/compte-rendu-j1.md`): mean gap of 10 percentage points or
 less per commune between the risk computed on 1981-2010 and the frequency
 observed on 2011-2025, and better than the fixed window.
@@ -66,8 +71,8 @@ For zone A, from the windows of `src/agritech/sowing/README.md` (1981-2010):
 **05-07 to 05-18**, and the risk of each date over 810 commune-years
 (27 x 30).
 
-This definition is a proposal: the J1 review froze the comparison with a
-fixed window but not the window itself. **To be confirmed by Kadidiatou when
+This definition is a proposal: the specification and the J1 review name the
+comparison with a fixed window, but neither defines the window itself. **To be confirmed by Kadidiatou when
 this plan is merged.** A published agricultural calendar was not chosen: none
 was found with a citable source for northern Benin, and such calendars differ
 from one country to another, while this rule is computed the same way in
