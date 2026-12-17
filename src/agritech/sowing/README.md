@@ -16,7 +16,10 @@ Commune maps and season onset dates, to team 3.
 - `zone_profile.py`: reads the zone profile (`config/zones/`).
 - `window.py`: sowing window of a commune and dry-spell risk of each date.
   Domain code, no I/O.
-- `mcp_server.py`: the MCP tools `onset_date` and `sowing_window` (below).
+- `suitability.py`: EcoCrop score of the four crops at a place, and its
+  limiting factor. Domain code, reads only `config/crops/ecocrop.yaml`.
+- `mcp_server.py`: the MCP tools `onset_date`, `sowing_window` and
+  `crop_suitability` (below).
 - `weather.py`, `weather_mcp_server.py`: the MCP tool `weather_forecast`
   (EF-14, below), owned by Kelyan (team 2).
 
@@ -298,6 +301,130 @@ Computed on 2026-12-05 (CHIRPS v3, 1981-2010):
   weather: a start, an end and risks would otherwise be told apart only by
   their unit.
 - **A list** in `structured_content`, as the sprint 2 plan allows.
+- No deviation from an ADR.
+
+## Tool `crop_suitability` (EF-12)
+
+What to sow: how well maize, sorghum, cassava and cowpea suit a place, from
+the soil and the climate, with the FAO EcoCrop model. The agent ranks the
+crops from it (EF-13, sprint 4).
+
+### Rule
+
+For each crop and each factor, the value of the place is placed on the
+crop's EcoCrop ranges (`config/crops/ecocrop.yaml`, task KD3):
+
+| Value of the place | Factor score |
+| --- | --- |
+| inside the optimal range | 1 |
+| outside the absolute range | 0 |
+| between them | linear: `(value - absolute_min) / (optimal_min - absolute_min)` below the optimum, `(absolute_max - value) / (absolute_max - optimal_max)` above |
+
+**Crop score = the lowest of the three factor scores** (law of the minimum,
+EcoCrop model, Ramirez-Villegas et al., 2013, *Agricultural and Forest
+Meteorology* 170, 67-78). The factors at that score are the **limiting
+factors**; there is none when the score is 1. **Range:** the score again with
+the soil pH one standard deviation lower and higher (iSDAsoil gives it); the
+range is the lowest and highest score over that interval.
+
+| Factor | Value at the place | Source (zone profile, `crop_suitability`) |
+| --- | --- | --- |
+| `soil_ph` | pH 0-20 cm, mean and standard deviation | iSDAsoil open maps, 30 m (`docs/data/isdasoil.md`) |
+| `rainfall_mm` | mean annual total 1981-2010 | CHIRPS v3, 0.05 degree (`docs/data/chirps.md`) |
+| `temperature_c` | mean 2 m temperature, May to October 1981-2010 | ERA5-Land, 0.1 degree (`docs/data/era5-land.md`) |
+
+The 10 cases computed by hand are in `tests/sowing/data/suitability_cases.csv`
+(CA-04, computation part), with the working of each one.
+
+### Inputs
+
+| Name | Type | Example | Rule |
+| --- | --- | --- | --- |
+| `commune` | text | `"Parakou"` | a commune of the zone profile: the centre of its polygon is used |
+| `latitude`, `longitude` | decimal degrees | `9.35`, `2.6167` | a point, instead of a commune |
+
+### Output
+
+A list of `SuitabilityValue` (a `SourcedValue` with `kind`, `crop` and
+`limiting`), in `structured_content.values`: first the three conditions of
+the place, then one score per crop.
+
+| `kind` | `value` | `unit` | Uncertainty |
+| --- | --- | --- | --- |
+| `soil_ph` | `6.1` | `pH` | mean plus and minus one standard deviation |
+| `rainfall_mm` | `1222` | `mm/year` | none |
+| `temperature_c` | from ERA5-Land | `degrees C` | none |
+| `score`, one per crop | `0.9` | `score 0-1` | range with the soil pH uncertainty |
+
+Each score cites its EcoCrop record (sorghum: rainfall from record 1982) and
+the model; its `as_of` is the date of the newest map (iSDAsoil, 2021-04-22).
+The text says that a score is not a yield. Errors (`is_error`): a commune
+outside the zone, a commune and a point given together, a point outside the
+maps or without a prediction (water, rock, town).
+
+### Data, prepared once
+
+Three maps, outside Git, in `AGRITECH_SUITABILITY_DIR` (team Drive), with the
+file names of the zone profile:
+
+```bash
+uv sync --group rainfall
+uv run python scripts/isdasoil_ph_crop.py --boundaries <geoBoundaries-BEN-ADM2.geojson> \
+    --out <dir>/isdasoil_ph_0_20_zone_a.tif           # about 2.5 min, 87 MB
+uv run python scripts/rainfall_normal.py --tif-dir <CHIRPS GeoTIFFs> \
+    --out <dir>/chirps_v3_annual_mean_1981_2010.tif   # about 12 s
+uv run python scripts/era5_land_temperature.py --input <era5_land.nc> \
+    --out <dir>/era5_land_t2m_may_oct_1981_2010.tif   # after the CDS download
+```
+
+### Example call
+
+With the soil pH and rainfall maps of 2026-12-17, at the centre of each
+commune (`commune="Parakou"`, ...):
+
+| Commune | Soil pH (0-20 cm) | Rainfall 1981-2010 |
+| --- | --- | --- |
+| Parakou | 6.1 (5.9 to 6.3) | 1,222 mm |
+| Kandi | 6.0 (5.9 to 6.1) | 1,033 mm |
+| Natitingou | 5.8 (5.6 to 6.0) | 1,208 mm |
+| Karimama | 6.4 (6.3 to 6.5) | 818 mm |
+| Djougou | 5.9 (5.8 to 6.0) | 1,230 mm |
+
+The scores and the README example with its full output come with the
+temperature map (ERA5-Land, not downloaded yet: see Limits).
+
+### Response time (ENF-01, limit 3 s)
+
+Measured on 2026-12-17, 20 calls on 5 communes, three maps read at each call
+(the temperature map was a constant placeholder, for the timing only):
+median 0.034 s, max 0.126 s.
+
+### Limits
+
+- **Temperature map not prepared yet:** the download of ERA5-Land needs a
+  Climate Data Store account of the team; until then the tool answers with an
+  explicit error naming the missing map.
+- **Three factors only:** EcoCrop also has soil depth, texture, fertility
+  and salinity, not in `config/crops/ecocrop.yaml`; a crop can score 1 on a
+  shallow or stony soil.
+- **Annual rainfall, not its timing:** a good total with a long dry spell
+  scores well; the sowing window covers the timing.
+- **One season (May to October) for every crop:** cassava stays in the field
+  longer.
+- **Sorghum rainfall from sweet sorghum** (record 1982): it scores 0.83 to 1
+  over zone A (check in `docs/data/ecocrop-parameters.md`, limit 1).
+- **Predictions, not measurements:** iSDAsoil is a model at 30 m, ERA5-Land a
+  reanalysis at 9 km; the pH range shows only the soil part of the
+  uncertainty.
+- **A score is not a yield:** it says how far the place is from what the
+  crop needs, not how much it will produce.
+
+### Deviations from the template
+
+- **Three more fields** (`kind`, `crop`, `limiting`), as `WindowValue` and
+  `ForecastValue` do: conditions and scores would otherwise be told apart
+  only by their unit.
+- **A list** in `structured_content`, as `sowing_window`.
 - No deviation from an ADR.
 
 ## Tool `weather_forecast` (EF-14)

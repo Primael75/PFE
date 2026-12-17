@@ -5,6 +5,9 @@ Configuration, by environment variable:
 - AGRITECH_BOUNDARIES_DIR: folder of the commune polygons (geoBoundaries);
 - AGRITECH_RAINFALL_CSV: daily rainfall per commune, written by
   scripts/chirps_by_commune.py (read once, for the sowing window);
+- AGRITECH_SUITABILITY_DIR: folder of the maps of crop_suitability (soil
+  pH, rainfall and temperature normals), prepared once by the scripts named
+  in the profile;
 - AGRITECH_ZONE_PROFILE: zone profile (default: config/zones/zone-a.yaml).
 File names come from the profile, never from the code (EF-01).
 """
@@ -28,7 +31,10 @@ from agritech.data.chirps import (
     read_rainfall_csv,
     read_year,
 )
-from agritech.sowing import onset, window
+from agritech.data.point_raster import read_point
+from agritech.sowing import onset, suitability, window
+from agritech.sowing.weather import ForecastError
+from agritech.sowing.weather_mcp_server import commune_point
 from agritech.sowing.zone_profile import DEFAULT_PROFILE, ZoneProfile, load_zone_profile
 
 logger = logging.getLogger(__name__)
@@ -196,6 +202,127 @@ def _describe(name: str, values: list[window.WindowValue]) -> str:
         for r in risks
     ]
     lines.append(f"Source: {start.source.name} ({start.source.url}).")
+    return "\n".join(lines)
+
+
+@mcp.tool(name="crop_suitability")
+def crop_suitability(
+    commune: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+) -> ToolResult:
+    """Suitability of maize, sorghum, cassava and cowpea at a place, from 0 to 1.
+
+    Give a commune of the zone, for example "Parakou" (the centre of the
+    commune is used), or a point (latitude and longitude). Returns the soil pH
+    (iSDAsoil, 0-20 cm), the mean annual rainfall and the mean growing-season
+    temperature of the place, then for each crop a score from 0 (outside what
+    the crop tolerates) to 1 (optimal), the lowest of the three factor scores
+    of the FAO EcoCrop model, and the limiting factor. A score is not a yield.
+    """
+    started = time.perf_counter()
+    profile = _profile()
+    settings = profile.crop_suitability
+    if settings is None:
+        return missing_data(f"Zone {profile.id} has no crop suitability data.")
+    try:
+        place, latitude, longitude = _place(commune, latitude, longitude)
+    except ForecastError as error:
+        return missing_data(str(error))
+    folder = _data_dir("AGRITECH_SUITABILITY_DIR")
+    absent = [
+        layer.file
+        for layer in (settings.soil_ph, settings.rainfall, settings.temperature)
+        if not (folder / layer.file).exists()
+    ]
+    if absent:
+        # A map not prepared yet is missing data, never a crash (ENF-03).
+        return missing_data(
+            f"Crop suitability maps not prepared in {folder}: {', '.join(absent)}."
+        )
+    ph, ph_sd = read_point(folder / settings.soil_ph.file, latitude, longitude, (1, 2))
+    (rain,) = read_point(folder / settings.rainfall.file, latitude, longitude)
+    (temperature,) = read_point(folder / settings.temperature.file, latitude, longitude)
+    missing = [
+        label
+        for label, value in (
+            ("soil pH", ph),
+            ("rainfall", rain),
+            ("temperature", temperature),
+        )
+        if value is None
+    ]
+    if missing:
+        return missing_data(
+            f"No {', '.join(missing)} at {place}: outside zone {profile.id}, "
+            "or no prediction there (water, rock, town)."
+        )
+    conditions = suitability.Conditions(
+        soil_ph=ph, soil_ph_sd=ph_sd or 0.0, rainfall_mm=rain, temperature_c=temperature
+    )
+    layers = {
+        "soil_ph": suitability.Layer(settings.soil_ph.source, settings.soil_ph.as_of),
+        "rainfall_mm": suitability.Layer(
+            settings.rainfall.source, settings.rainfall.as_of
+        ),
+        "temperature_c": suitability.Layer(
+            settings.temperature.source, settings.temperature.as_of
+        ),
+    }
+    values = suitability.suitability_values(
+        conditions, suitability.load_requirements(), layers
+    )
+    logger.info(
+        "crop_suitability %s in %.0f ms",
+        place,
+        (time.perf_counter() - started) * 1000,
+    )
+    return ToolResult(
+        content=_describe_suitability(place, values),
+        structured_content={"values": [v.model_dump(mode="json") for v in values]},
+    )
+
+
+def _place(
+    commune: str | None, latitude: float | None, longitude: float | None
+) -> tuple[str, float, float]:
+    if commune is not None:
+        if latitude is not None or longitude is not None:
+            raise ForecastError("Give a commune or a point, not both.")
+        name, latitude, longitude = commune_point(commune)
+        return (
+            f"{name} (centre of the commune: {latitude}, {longitude})",
+            latitude,
+            longitude,
+        )
+    if latitude is None or longitude is None:
+        raise ForecastError("Give a commune, or a latitude and a longitude.")
+    return f"{latitude}, {longitude}", latitude, longitude
+
+
+def _describe_suitability(
+    place: str, values: list[suitability.SuitabilityValue]
+) -> str:
+    # The model reads this text: every figure with its source (EF-04).
+    conditions = [v for v in values if v.kind != "score"]
+    scores = [v for v in values if v.kind == "score"]
+    lines = [f"Conditions at {place}:"]
+    for v in conditions:
+        text = f"- {v.kind}: {v.value} {v.unit}"
+        if v.uncertainty is not None:
+            text += f" (one standard deviation: {v.uncertainty.low} to {v.uncertainty.high})"
+        lines.append(f"{text}; source: {v.source.name} ({v.source.url})")
+    lines.append(
+        "Crop suitability, from 0 (outside the crop's tolerance) to 1 (optimal); "
+        "not a yield:"
+    )
+    for v in scores:
+        limit = ", ".join(v.limiting) if v.limiting else "none"
+        lines.append(
+            f"- {v.crop}: {v.value} (range {v.uncertainty.low} to "
+            f"{v.uncertainty.high} with the soil pH uncertainty), limiting "
+            f"factor: {limit}; source: {v.source.name} ({v.source.url})"
+        )
     return "\n".join(lines)
 
 
