@@ -10,14 +10,23 @@ REPO = Path(__file__).parents[2]
 REQUIRED = {
     "id": str,
     "axis": str,
+    "agent": str,
+    "type": str,
+    "set": str,
     "question": str,
+    "model_output": (dict, type(None)),
     "expected_answer": str,
+    "required_points": list,
+    "forbidden": list,
     "expected_figures": list,
     "sources": list,
     "expected_tools": list,
     "refusal_expected": bool,
     "technician_referral": bool,
     "requirements": list,
+    "author": str,
+    "date": str,
+    "version": str,
 }
 AXES = {"diagnosis", "sowing", "markets", "coordinator"}
 SENTINELS = {"uncertain", "off_topic"}
@@ -52,6 +61,19 @@ def test_bench_has_twenty_questions_on_the_three_axes() -> None:
     axes = Counter(question["axis"] for question in load())
     assert sum(axes.values()) >= 20
     assert axes["diagnosis"] and axes["sowing"] and axes["markets"]
+
+
+def test_sprint3_thresholds_are_met() -> None:
+    axes = Counter(question["axis"] for question in load())
+    assert axes["diagnosis"] >= 30
+    assert axes["coordinator"] >= 10
+
+
+def test_cross_axis_questions_go_to_the_coordinator() -> None:
+    for question in load():
+        if question["type"] == "cross_axis":
+            assert question["agent"] == "coordinator", question["id"]
+            assert len(question["expected_tools"]) >= 2, question["id"]
 
 
 def test_every_answer_cites_a_source_or_refuses() -> None:

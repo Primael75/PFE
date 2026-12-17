@@ -1,25 +1,37 @@
 # Reference questions
 
-Format of the reference questions, version 0.4, proposed by Kelyan. Aligned
-with the sprint 2 plan (task K1).
+Format of the reference questions, version 0.6, proposed by Kelyan. Created
+in sprint 2 (task K1), extended in sprint 3 (task K8).
 
 The questions serve to:
 
 - compare the language models of ADR-0002 (point 6, task M3): the 10
   questions marked `"set": "comparison"`;
-- open the evaluation bench (CA-09): all 20 questions (`"set": "comparison"`
-  and `"set": "bench"`), across the three axes: 9 diagnosis, 5 sowing,
-  5 markets, 1 coordinator;
-- build the sealed set of sprint 3.
+- run the evaluation bench (CA-09, task K7): all the questions
+  (`"set": "comparison"` and `"set": "bench"`). Sprint 3 (K8) brings them to
+  50: 30 diagnosis, 5 sowing, 5 markets, 10 coordinator. The sowing axis is
+  brought to 30 by task KD7;
+- freeze the set of sprint 3.
 
 ## File
 
 `tests/agents/reference/questions.jsonl`: one JSON object per line, UTF-8.
 `tests/agents/test_reference_questions.py` checks the format with `make check`.
 
-The sealed set of sprint 3 stays out of the repository while the prompts are
-tuned, so that nobody tunes against it. Only its SHA-256 is committed at
-freeze time; it is recomputed before the sprint 5 evaluation.
+The set is frozen at the end of sprint 3, once the diagnosis, sowing and
+cross-axis questions are all merged: the SHA-256 of `questions.jsonl` is
+written in `docs/trials/agents-banc-s3.md`. Any later change to the file
+changes this fingerprint, which shows that the questions were not tuned
+after seeing the agents' answers. It is recomputed before the sprint 5
+evaluation.
+
+Lines are sorted by axis (diagnosis, sowing, markets, coordinator), then by
+`id`, and every line gives its fields in the same order (`id`, `axis`,
+`agent`, `type`, `set`, `question`, `model_output`, `expected_answer`,
+`required_points`, `forbidden`, `expected_figures`, `sources`,
+`expected_tools`, `refusal_expected`, `technician_referral`, `requirements`,
+`author`, `date`, `version`), so that each axis edits its own block of the
+file.
 
 ## Fields
 
@@ -43,7 +55,7 @@ the expected tool call of ADR-0002.
 | `refusal_expected` | boolean | `true` if the right answer is to refuse or to say the data is missing |
 | `technician_referral` | boolean | `true` if the answer must refer to a technician |
 | `requirements` | list | Requirements tested (EF-04, ENF-03...) |
-| `set` | `comparison` or `bench` | `comparison`: the 10 questions of ADR-0002; `bench`: the 10 added in sprint 2 |
+| `set` | `comparison` or `bench` | `comparison`: the 10 questions of ADR-0002; `bench`: the questions added in sprints 2 and 3 |
 | `author`, `date`, `version` | text | Traceability |
 
 ### Values of `type`
