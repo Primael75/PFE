@@ -37,7 +37,7 @@ price file named in the zone profile, one sourced value per month.
 
 | Name | Type | Example | Rule |
 | --- | --- | --- | --- |
-| `market` | text | `"Parakou"` | a market of the price file whose department is a key of the profile's `communes`; case, surrounding spaces and accents are ignored (`"Kerou"` finds `Kérou`) |
+| `market` | text | `"Parakou"` | a market of the price file whose department is a key of the profile's `communes`; case, surrounding spaces and accents are ignored (`"Kerou"` finds `Kérou`), and WFP's suffix in parentheses can be left out (`"Malanville"` finds `Malanville (CBM)`) |
 | `product` | text | `"maize"` | a product of `sources.prices.products` in the profile |
 | `zone` | text | `"zone-a"` (default) | a profile `config/zones/<zone>.yaml`; lowercase letters, digits and hyphens only |
 | `variety` | text | `"yellow"` | a variety of the product in the profile; default: its `default` variety |
@@ -67,7 +67,8 @@ XOF/kg` line per month.
 
 Explicit errors, never an invented value (ENF-03): unknown zone; zone
 without a `prices` entry; price file not found; market not in the file;
-market outside the zone; product or variety not in the profile (the
+market outside the zone; name that matches several markets of the zone (the
+message lists them); product or variety not in the profile (the
 message lists the known ones); no retail price of the product at this
 market; empty series between `start` and `end`; unit or currency not
 converted.
@@ -278,7 +279,7 @@ sources:
 WFP file of `downloads/` (prices up to 2026-10):
 
 ```text
-net_price(product="maize", quantity_kg=500, market="Malanville (CBM)",
+net_price(product="maize", quantity_kg=500, market="Malanville",
           store_months=3, other_market="Parakou")
 ```
 
@@ -298,9 +299,7 @@ net_price(product="maize", quantity_kg=500, market="Malanville (CBM)",
 - Zone A covers no loss for `gari` and `white_beans` and no transport
   for sorghum, gari and white beans: the user gives them in `overrides`.
 - The past changes are not a forecast: a wide range is expected.
-- Market names are those of the WFP file: Malanville is
-  `"Malanville (CBM)"`, and `"Malanville"` is not found (as for
-  `market_prices`).
+- Market names are those of the WFP file, matched as for `market_prices`.
 - The whole price file is read on every call, as for `market_prices`.
 
 ### Deviations from the template

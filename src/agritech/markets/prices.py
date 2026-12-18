@@ -5,6 +5,7 @@ server. Every place-dependent name (departments, WFP commodity names, price
 source) comes from the zone profile, never from this code (EF-01, H-G).
 """
 
+import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 from datetime import date
@@ -21,6 +22,9 @@ DEFAULT_VARIETY = "default"
 # cases seen in a real file are listed; any other one is an explicit error,
 # never a guessed conversion factor.
 HARMONISED = {("KG", "XOF")}
+
+# WFP adds a note to some market names: "Malanville (CBM)".
+MARKET_SUFFIX = re.compile(r"\s*\([^()]*\)\s*$")
 
 
 class PriceError(Exception):
@@ -63,21 +67,36 @@ def normalise(name: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
+def matches(name: str, market: str) -> bool:
+    """Whether a name is this market's, with or without its suffix in parentheses."""
+    without_suffix = MARKET_SUFFIX.sub("", market)
+    return normalise(name) in (normalise(market), normalise(without_suffix))
+
+
 def find_market(
     rows: Iterable[PriceRow], name: str, departments: frozenset[str]
 ) -> str:
-    """Market as spelled in the file, if it lies in one of the zone departments."""
+    """Market as spelled in the file, if it lies in one of the zone departments.
+
+    The full name wins over a name without its suffix, so that every market
+    stays reachable. Several markets for one name is an error, never a choice.
+    """
     wanted = normalise(name)
-    found = {
-        (market, department)
-        for market, department in {(r.market, r.department) for r in rows}
-        if normalise(market) == wanted
-    }
+    markets = {(r.market, r.department) for r in rows}
+    found = {m for m in markets if normalise(m[0]) == wanted}
+    if not found:
+        found = {m for m in markets if matches(name, m[0])}
     if not found:
         raise PriceError(f"{name} is not a market of the price file.")
-    inside = sorted(market for market, department in found if department in departments)
+    inside = sorted(
+        {market for market, department in found if department in departments}
+    )
     if not inside:
         raise PriceError(f"{name} is not a market of the zone.")
+    if len(inside) > 1:
+        raise PriceError(
+            f"{name} matches several markets of the zone: {', '.join(inside)}."
+        )
     return inside[0]
 
 

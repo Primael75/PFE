@@ -163,6 +163,41 @@ def test_market_name_ignores_case_spaces_and_accents(rows):
     assert find_market(rows, "Kerou", frozenset({"Atakora"})) == "Kérou"
 
 
+def market_rows(tmp_path, *markets):
+    """Rows of a small price file: one maize price per (department, market)."""
+    path = tmp_path / "markets.csv"
+    lines = [line("2026-10-15", d, m, "Maize (white)", 250) for d, m in markets]
+    path.write_text(HEADER + "".join(lines), encoding="utf-8")
+    return list(read_prices(path))
+
+
+@pytest.mark.parametrize(
+    "name", ["Malanville", " malanville ", "Malanville (CBM)", "MALANVILLE (cbm)"]
+)
+def test_market_name_without_suffix_is_found(tmp_path, name):
+    rows = market_rows(tmp_path, ("Alibori", "Malanville (CBM)"))
+    assert find_market(rows, name, frozenset({"Alibori"})) == "Malanville (CBM)"
+
+
+@pytest.mark.parametrize("name", ["Malan", "Malanville (XYZ)", "CBM"])
+def test_part_of_a_name_or_another_suffix_is_not_found(tmp_path, name):
+    rows = market_rows(tmp_path, ("Alibori", "Malanville (CBM)"))
+    with pytest.raises(PriceError, match="is not a market of the price file"):
+        find_market(rows, name, frozenset({"Alibori"}))
+
+
+def test_full_name_wins_over_a_name_without_suffix(tmp_path):
+    rows = market_rows(tmp_path, ("Alibori", "Kandi"), ("Alibori", "Kandi (CBM)"))
+    zone = frozenset({"Alibori"})
+    assert find_market(rows, "Kandi", zone) == "Kandi"
+    assert find_market(rows, "Kandi (CBM)", zone) == "Kandi (CBM)"
+
+
+def test_only_the_markets_of_the_zone_make_a_name_ambiguous(tmp_path):
+    rows = market_rows(tmp_path, ("Alibori", "Kandi (CBM)"), ("Zou", "Kandi (Sud)"))
+    assert find_market(rows, "Kandi", frozenset({"Alibori"})) == "Kandi (CBM)"
+
+
 def test_unknown_variety_is_an_error():
     settings = PriceSettings(
         zone="zone-a",
@@ -256,6 +291,19 @@ async def test_missing_data_is_an_explicit_error(arguments, message):
 async def test_unknown_product_lists_the_known_ones():
     text = await error_of(market="Parakou", product="rice")
     assert "gari, maize, sorghum, white_beans" in text
+
+
+@pytest.mark.anyio
+async def test_ambiguous_market_name_lists_the_markets(sample_data):
+    more = [
+        line("2026-10-15", "Borgou", market, "Maize (white)", 250)
+        for market in ("Nikki (CBM)", "Nikki (Centre)")
+    ]
+    with (sample_data / "prices_a.csv").open("a", encoding="utf-8") as file:
+        file.writelines(more)
+    text = await error_of(market="Nikki", product="maize")
+    assert "Nikki matches several markets" in text
+    assert "Nikki (CBM), Nikki (Centre)" in text
 
 
 # H-G: another country needs a profile and a file, not a code change
