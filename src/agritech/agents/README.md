@@ -19,14 +19,45 @@ Platform (Messan) for the pod; each axis team owns its agent folder
 
 ## Status
 
-Sprint 3, task M9: the pod and one test agent, `agritech.test.markets`,
-which calls `market_prices` to prove that an agent of the pod reaches an
-Agritech MCP server through Fred. The axis agents (Markets: M10) and the
-coordinator (M9b) come next.
+Sprint 3: the pod (M9) and the first axis agent, Markets (M10). It replaced
+the pod's test agent, `agritech.test.markets`. The coordinator (M9b) and the
+other axis agents come next.
 
 | Agent | Folder | MCP server (id) | Tools |
 | --- | --- | --- | --- |
-| `agritech.test.markets` | `test_agent/` | `mcp-agritech-markets` | `market_prices`, `net_price` |
+| `agritech.markets` | `markets/` | `mcp-agritech-markets` | `market_prices`, `net_price` |
+
+## Markets agent
+
+It answers price questions with `market_prices` and compares selling options
+with `net_price` (EF-22). It asks the farmer for what is missing: product,
+quantity in kilograms, market, months of storage, other market.
+
+- **Two best options, not a "best expected net price".** This replaces the
+  sprint plan's wording: `net_price` gives a range, not an expected value,
+  and the model computes none. The agent shows the low and the high net
+  price of every option, then names the one with the highest low (if prices
+  turn out badly) and the one with the highest high (if prices turn out
+  well), or a single one when it wins both.
+- **Products in the prompt.** Fred hides the tool's error text (see "Known
+  limits"), so the prompt lists the products covered in zone A; a test
+  compares the list with the zone A profile.
+- **Any zone.** The agent passes `zone` to the tools when the user or the
+  context gives one, and otherwise leaves the tool's default. For another
+  zone it cannot list the products and relies on the tool's answer: a tool
+  that returns the products and markets of a zone is planned for sprint 4.
+- **Missing cost.** One missing cost fails the whole `net_price` call, so
+  the agent retries option by option and names the one not computed.
+- **Recommended model: Mistral Medium 3.5** (`chat.mistral.medium`),
+  provisional. The team's default and the other agents stay on Small 4. Fred
+  stores an agent's recommended model on its instance, not in the agent's
+  definition or the pod's configuration: set it in the agent's form in Fred,
+  for each instance created. `agent_profile_overrides` in the models catalog
+  is not used: it would also outrank the model a user picks, or a bench asks
+  for, in a conversation.
+
+Its answers to the reference questions are recorded in
+`docs/trials/agent-markets.md`.
 
 ## Layout
 
@@ -35,7 +66,7 @@ src/agritech/agents/
   __main__.py          python -m agritech.agents: serves the pod (host, port from configuration.yaml)
   main.py              create_app(): fred-runtime's create_agent_app with REGISTRY
   registry.py          REGISTRY: every agent of the pod, keyed by agent id
-  test_agent/
+  markets/
     agent.py           the agent definition (ReActAgentDefinition)
     prompts/system.md  its system prompt, in Markdown
 deploy/k3d/
@@ -45,8 +76,9 @@ deploy/k3d/
   values.yaml                  the pod's configuration, models and MCP catalog
   identities.yaml              the pod's Keycloak client `agritech-agents`
   platform_prompt.json         Fred's platform prompt, unchanged (below)
-tests/agents/test_agent_pod.py   registry, agent and prompt
-tests/deploy/                    the build hook and the deployment values
+tests/agents/test_agent_pod.py       the registry and the application
+tests/agents/test_markets_agent.py   the Markets agent, its prompt against its tools
+tests/deploy/                        the build hook and the deployment values
 ```
 
 The pod runs on Fred v3.21.0 (pinned in the repository `README.md`) with
@@ -60,7 +92,7 @@ One folder per agent, under `src/agritech/agents/<axis>/`:
 1. **Definition**: `<axis>/agent.py`, a `ReActAgentDefinition` (Fred's
    "Shape 1", `docs/swift/authoring/AGENTS.md` in Fred) with a unique
    `agent_id` (`agritech.<axis>...`), `role`, `description` and
-   `description_by_lang` (`fr`). `test_agent/agent.py` is the model.
+   `description_by_lang` (`fr`). `markets/agent.py` is the model.
 2. **Prompt**: `<axis>/prompts/system.md`, read by the definition into
    `system_prompt_template`. Markdown, so that it can be reviewed. It says:
    answer only from the tools' results, give value, unit, source and date as
@@ -100,7 +132,7 @@ For the coming Diagnosis agent, in Fred v3.21.0:
   then sends the images attached to the current turn, and the model opens
   an earlier one with `read_image`.
 
-The test agent does not declare `document_access`, on purpose: one agent,
+The Markets agent does not declare `document_access`, on purpose: one agent,
 the tools of its axis.
 
 Then rebuild and redeploy the pod (below). Fred gates agents and MCP
@@ -226,7 +258,8 @@ the pinned version.
   changes every axis's server; or an option in Fred to trust a server's
   error text, to ask the Fred maintainers.
 - **No object store.** Files an agent writes stay on the pod's local disk
-  and are lost on restart; acceptable for the test agent.
+  and are lost on restart; acceptable while no
+  agent writes files.
 - **No migration job.** The agent-pod chart runs none; the pod uses the
   `fred-runtime` tables that Fred's own migration creates in the `fred`
   database, at the same version (4.6.13).

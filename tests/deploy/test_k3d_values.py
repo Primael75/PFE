@@ -147,7 +147,7 @@ def test_fred_runtime_loads_the_pod_configuration(monkeypatch, tmp_path):
     from fred_runtime.app import load_agent_pod_config
     from fred_runtime.model_routing import load_model_catalog
 
-    from agritech.agents.test_agent.agent import MARKETS_MCP_SERVER_ID
+    from agritech.agents.markets.agent import MARKETS_MCP_SERVER_ID
 
     # The chart writes configuration and extraConfigFiles as YAML under
     # /app/config/; reproduce that layout and run the pod's own loader.
