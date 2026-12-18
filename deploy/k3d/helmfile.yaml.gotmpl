@@ -1,0 +1,19 @@
+# The Agritech agent pod on fred-deployment-factory's local k3d instance:
+#   make k3d-app DIR=~/projet/PFE      (from the factory's checkout)
+# Fred's published agent-pod chart, at the version of the Fred release pinned in
+# README.md; this repository's deploy/k3d/build makes the image, and
+# K3D_IMAGE_VALUES selects it.
+{{- $chartVersion := "3.21.0" }}
+releases:
+  - name: agritech-agents
+    chart: oci://ghcr.io/thalesgroup/fred-helm/agent-pod
+    version: {{ $chartVersion | quote }}
+    values:
+      - values.yaml
+      # Fred v3.21.0's platform prompt, unchanged (Apache-2.0): the platform
+      # instructions every agent of the pod receives first.
+      - extraConfigFiles:
+          platform_prompt.json: {{ readFile "platform_prompt.json" | toJson }}
+      {{- with env "K3D_IMAGE_VALUES" }}
+      - {{ . | quote }}
+      {{- end }}

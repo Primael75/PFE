@@ -34,6 +34,14 @@ rainfall = [
     "xarray>=2025.1",
     "xclim>=1.0,<2",
 ]
+agents = [
+    "fred-sdk[agents]==4.6.13",
+    "fred-runtime[app]==4.6.13",
+]
+
+[tool.ruff]
+# The k3d build hook has no extension: the factory runs it as `./build`.
+extend-include = ["deploy/k3d/build"]
 
 [tool.ruff.lint]
 extend-select = ["T20"]
@@ -48,3 +56,9 @@ explicit = true
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
 torchvision = { index = "pytorch-cpu" }
+# Fred v3.21.0's libraries (4.6.13) are not on PyPI: taken from the release
+# commit until they are published, then back to PyPI (DEPENDANCES.md).
+fred-pod = { git = "https://github.com/ThalesGroup/fred", rev = "e97627ac36cbda4b65025ca55ce20be7f499203b", subdirectory = "libs/fred-pod" }
+fred-core = { git = "https://github.com/ThalesGroup/fred", rev = "e97627ac36cbda4b65025ca55ce20be7f499203b", subdirectory = "libs/fred-core" }
+fred-sdk = { git = "https://github.com/ThalesGroup/fred", rev = "e97627ac36cbda4b65025ca55ce20be7f499203b", subdirectory = "libs/fred-sdk" }
+fred-runtime = { git = "https://github.com/ThalesGroup/fred", rev = "e97627ac36cbda4b65025ca55ce20be7f499203b", subdirectory = "libs/fred-runtime" }

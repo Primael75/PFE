@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Build the Agritech agent pod image for the local k3d instance.
+
+Run by fred-deployment-factory's `make k3d-app DIR=<this checkout>`, which
+passes IMAGE_TAG and K3D_APP_OUT. Writes $K3D_APP_OUT/images.txt, the
+content-tagged reference to copy into the cluster, and
+$K3D_APP_OUT/images.yaml, the agent-pod chart values selecting it.
+
+By hand: K3D_APP_OUT=<dir> IMAGE_TAG=<tag> deploy/k3d/build
+"""
+
+import hashlib
+import json
+import logging
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+logger = logging.getLogger("agritech.build")
+
+REPOSITORY = "agritech-agents"
+DOCKERFILE = "deploy/k3d/agritech-agents/Dockerfile"
+
+
+def content_tag(image: str) -> str:
+    # The image ID can change with fresh build attestations; identify what
+    # runs instead (layers, runtime config, platform), as Fred's build does.
+    metadata = json.loads(
+        subprocess.check_output(["docker", "image", "inspect", image], text=True)
+    )[0]
+    content = {
+        "rootfs": metadata["RootFS"],
+        "config": metadata["Config"],
+        "os": metadata["Os"],
+        "architecture": metadata["Architecture"],
+        "variant": metadata.get("Variant", ""),
+    }
+    digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
+    return f"k3d-{digest[:16]}"
+
+
+def build(root: Path, output: Path, image_tag: str) -> str:
+    output.mkdir(parents=True, exist_ok=True)
+    image = f"{REPOSITORY}:{image_tag}"
+    log = output / f"{REPOSITORY}.log"
+    logger.info("Build %s (log: %s)", image, log)
+    with log.open("w") as stream:
+        result = subprocess.run(
+            ["docker", "build", "-f", str(root / DOCKERFILE), "-t", image, str(root)],
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+    if result.returncode:
+        tail = log.read_text(errors="replace").splitlines()[-30:]
+        raise RuntimeError(f"docker build failed; end of {log}:\n" + "\n".join(tail))
+
+    tag = content_tag(image)
+    reference = f"{REPOSITORY}:{tag}"
+    subprocess.run(["docker", "tag", image, reference], check=True)
+
+    # Publish only a complete build's outputs; JSON is also valid YAML.
+    values = {"image": {"repository": REPOSITORY, "tag": tag}}
+    for name, text in {
+        "images.yaml": json.dumps(values, indent=2) + "\n",
+        "images.txt": reference + "\n",
+    }.items():
+        temporary = output / f"{name}.tmp"
+        temporary.write_text(text)
+        temporary.replace(output / name)
+    logger.info("Built %s", reference)
+    return reference
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    output = os.environ.get("K3D_APP_OUT")
+    if not output:
+        logger.error(
+            "K3D_APP_OUT is required: the directory for images.txt and images.yaml"
+        )
+        return 2
+    try:
+        build(
+            Path(__file__).resolve().parents[2],
+            Path(output).resolve(),
+            os.environ.get("IMAGE_TAG") or "local",
+        )
+    except (RuntimeError, subprocess.CalledProcessError) as error:
+        logger.error("%s", error)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
