@@ -22,7 +22,7 @@ rectangle "Plateforme Agritech-2028" {
   }
 }
 
-actor "Fournisseur de modèle\nde langage (LiteLLM)" as LLM <<système>>
+actor "Fournisseur de modèle\nde langage (Mistral, appelé\ndirectement par Fred)" as LLM <<système>>
 actor "Drone simulé\n(PX4 SITL, MAVLink)" as Drone <<système>>
 
 Chercheur --> CU17
