@@ -451,3 +451,22 @@ async def test_same_market_twice_is_an_error(price_file):
         product="maize", quantity_kg=500, market="Kandi", other_market="KANDI"
     )
     assert result.is_error
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("market", "other_market"),
+    [("Kandi", "Kandi (CBM)"), ("Kandi (CBM)", "Kandi")],
+)
+async def test_same_market_with_and_without_suffix_is_an_error(
+    price_file, market, other_market
+):
+    result = await call(
+        product="maize",
+        quantity_kg=500,
+        market=market,
+        other_market=other_market,
+        overrides={"price": 300, "other_price": 340},
+    )
+    assert result.is_error
+    assert "must be another market" in result.content[0].text

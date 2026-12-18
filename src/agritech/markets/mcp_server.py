@@ -41,8 +41,8 @@ from agritech.markets.prices import (
     PriceSettings,
     describe,
     find_market,
+    matches,
     monthly_prices,
-    normalise,
 )
 from agritech.markets.wfp import read_prices
 
@@ -113,12 +113,12 @@ def market_prices(
     """Monthly retail prices of a product on a market, in XOF/kg, from WFP.
 
     `market` is a market of the zone, for example "Parakou" (case and accents
-    are ignored); `product` is a product of the zone profile, for example
-    "maize"; `variety` picks another variety, for example "yellow" for maize
-    (default: the profile's default variety). `start` and `end` (ISO dates)
-    bound the series. Returns one price per month, oldest first, each dated
-    and cited with its source. An unknown product or variety returns the list
-    of known ones.
+    are ignored, and WFP's suffix in parentheses can be left out); `product`
+    is a product of the zone profile, for example "maize"; `variety` picks
+    another variety, for example "yellow" for maize (default: the profile's
+    default variety). `start` and `end` (ISO dates) bound the series. Returns
+    one price per month, oldest first, each dated and cited with its source.
+    An unknown product or variety returns the list of known ones.
     """
     started = time.perf_counter()
     try:
@@ -299,7 +299,8 @@ def _net_price(
         else:
             other_name, there = prices_at(other_market)
             other_price = price_assumption("other_price", there[-1])
-        if normalise(other_name) == normalise(market_name):
+        # A name given with its own price is not looked up: it may lack the suffix.
+        if matches(other_name, market_name) or matches(market_name, other_name):
             raise PriceError("other_market must be another market than market.")
         options["other_market"] = other_market_option(
             quantity_kg, other_price, cost("transport_loss"), cost("transport_per_kg")
