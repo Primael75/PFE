@@ -1,4 +1,4 @@
-# Agritech's MCP servers in Fred's release, applied on top of the factory's values:
+# Agritech's MCP servers and agent pod in Fred's release, applied on top of the factory's values:
 #
 #   make k3d-app APP=fred RELEASE=3.21.0 VALUES="$HOME/projet/PFE/deploy/k3d/fred-values.yaml"
 #
@@ -45,3 +45,25 @@ applications:
           url: "http://host.k3d.internal:8766/agent/mcp"
           sse_read_timeout: 2000
           auth_mode: "delegated"
+  control-plane-backend:
+    configuration:
+      platform:
+        # Helm replaces lists: fred-agents is repeated from the factory's
+        # k3d-apps/fred/values.yaml, or Fred's own agents would disappear.
+        runtime_catalog_sources: &runtime-catalog-sources
+          - runtime_id: fred-agents
+            base_url: http://fred-agents/fred/agents/v2
+            enabled: true
+            ingress_prefix: /fred/agents/v2
+            # The chart's default, which the factory's list drops: without it, cleanup calls are refused.
+            preparation_client_id: agentic
+          - runtime_id: agritech-agents
+            base_url: http://agritech-agents.fred.svc.cluster.local:80/agritech/agents/v2
+            enabled: true
+            ingress_prefix: /agritech/agents/v2
+            preparation_client_id: agritech-agents
+  control-plane-worker:
+    configuration:
+      platform:
+        # The worker purges expired conversations and finds each pod here (Fred's erasure_service.py).
+        runtime_catalog_sources: *runtime-catalog-sources

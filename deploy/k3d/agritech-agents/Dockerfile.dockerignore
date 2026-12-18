@@ -1,0 +1,8 @@
+# Context of deploy/k3d/agritech-agents/Dockerfile: the repository root, of
+# which the image needs only the project manifests and the sources.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__
+**/*.pyc

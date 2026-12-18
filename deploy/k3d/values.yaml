@@ -1,0 +1,201 @@
+# =============================================================================
+# The Agritech agent pod on fred-deployment-factory's local k3d instance:
+# values for Fred's agent-pod chart, deployed by `make k3d-app DIR=~/projet/PFE`
+# through helmfile.yaml.gotmpl. Fred lists the pod once fred-values.yaml adds it
+# to the Control Plane's runtime_catalog_sources.
+#
+# What each block is (the factory's k3d application contract):
+#   address  where a service of the k3d stack is reached
+#   secret   a credential, always by secretKeyRef to `fred-secrets` (created by
+#            `make k3d-up` and identities.yaml) or `fred-model-credentials`
+#            (the operator's); never a literal
+#   posture  a switch set as for Fred's own fred-agents on this instance:
+#            c3, delegation
+#   choice   a choice this pod makes, which the chart leaves open
+#   models   Mistral, through its OpenAI-compatible API
+#   sizing   one replica
+# =============================================================================
+
+# ── address ──────────────────────────────────────────────────────────────────
+x-realm-url: &realm-url "http://keycloak:8080/realms/app"
+
+# ── choice: the image ────────────────────────────────────────────────────────
+# deploy/k3d/build writes the content tag it built into the values the
+# helmfile adds after this file; this default only lets the factory render
+# before the build.
+image:
+  repository: agritech-agents
+  tag: local
+
+# ── choice: names ────────────────────────────────────────────────────────────
+# Service, ConfigMap and Ingress named after the pod, not `<release>-agent-pod`.
+fullnameOverride: agritech-agents
+
+# ── sizing ───────────────────────────────────────────────────────────────────
+# The chart's resources (100m/512Mi requested, 1 CPU/2Gi limit) suit one pod
+# that only calls a model and MCP servers.
+replicaCount: 1
+
+# ── address: the browser route ───────────────────────────────────────────────
+# The frontend calls the pod on configuration.app.base_url, through the same
+# Traefik ingress as Fred's own pods (http://localhost:8088).
+ingress:
+  enabled: true
+  className: traefik
+
+# ── secret ───────────────────────────────────────────────────────────────────
+extraEnvVars:
+  - name: KEYCLOAK_AGRITECH_AGENTS_CLIENT_SECRET   # identities.yaml
+    valueFrom:
+      secretKeyRef: { name: fred-secrets, key: KEYCLOAK_AGRITECH_AGENTS_CLIENT_SECRET, optional: false }
+  - name: FRED_POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: fred-secrets, key: POSTGRES_FRED_PASSWORD, optional: false }
+  - name: OPENSEARCH_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: fred-secrets, key: OPENSEARCH_ADMIN_PASSWORD, optional: false }
+  - name: OPENFGA_API_TOKEN
+    valueFrom:
+      secretKeyRef: { name: fred-secrets, key: OPENFGA_API_TOKEN, optional: false }
+  # A Mistral key, through Mistral's OpenAI-compatible API (models below).
+  - name: OPENAI_API_KEY
+    valueFrom:
+      secretKeyRef: { name: fred-model-credentials, key: OPENAI_API_KEY, optional: false }
+  # observability: a wide console, so one log line stays one record.
+  - name: COLUMNS
+    value: "250"
+  # posture: trust the node's CA bundle for the model API, as fred-agents does
+  # (corporate TLS inspection); see the volume below.
+  - name: SSL_CERT_FILE
+    value: /etc/fred/node-ca/ca-certificates.crt
+
+# ── posture: the node's CA bundle ────────────────────────────────────────────
+extraVolumes:
+  - name: node-ca
+    hostPath: { path: /etc/ssl/certs/ca-certificates.crt, type: File }
+extraVolumeMounts:
+  - name: node-ca
+    mountPath: /etc/fred/node-ca/ca-certificates.crt
+    readOnly: true
+
+configuration:
+  app:
+    runtime_id: agritech-agents            # choice: the pod's identity in Fred
+    name: Agritech agents
+    base_url: /agritech/agents/v2          # address: canonical, also its ingress_prefix
+    port: 8000                             # the port the image serves on
+    # posture: c3 refuses to boot with the OpenAI-compatible surface.
+    openai_compat: false
+  security:
+    profile: c3                            # posture
+    m2m:
+      enabled: true
+      client_id: agritech-agents           # identities.yaml
+      realm_url: *realm-url                # address
+      secret_env_var: KEYCLOAK_AGRITECH_AGENTS_CLIENT_SECRET
+    user:
+      enabled: true
+      # posture: the users' audience, as fred-agents. A per-pod audience is
+      # production hardening (README, "Known limits").
+      client_id: app
+      realm_url: *realm-url                # address
+    authorized_origins:                    # address
+      - "http://localhost:8088"
+    rebac:
+      enabled: true
+      type: openfga
+      api_url: "http://openfga:9080"       # address
+    delegation:                            # posture: speaks for a person to the other backends
+      act_for_people: true
+  platform:
+    control_plane_url: "http://control-plane-backend:8222/control-plane/v1"  # address
+  ai:
+    knowledge_flow_url: "http://knowledge-flow-backend:8000/knowledge-flow/v1"  # address
+    timeout: { connect: 20, read: 60 }     # choice (as fred-agents on this instance)
+  observability:
+    kpi:
+      # choice: the chart opens the metrics port, which k3d's Prometheus
+      # scrapes (KPIs, including input and output tokens per turn).
+      prometheus:
+        enabled: true
+        address: "0.0.0.0"
+  storage:
+    postgres:                              # the LangGraph checkpointer, in Fred's database
+      host: postgres                       # address
+      port: 5432
+      database: fred
+      username: fred
+    opensearch:
+      host: "https://opensearch:9200"      # address
+      username: admin
+      secure: true
+      verify_certs: false
+    log_store: { type: opensearch, index: app-logs-index }  # choice
+    # choice: no object store; the default local filesystem (~/.fred in the
+    # pod) holds the few files an agent writes, lost on restart.
+  scheduler:
+    enabled: false                         # choice: no Temporal work in this pod
+
+extraConfigFiles:
+  # platform_prompt.json: added by helmfile.yaml.gotmpl from the file beside it.
+  # ── models ─────────────────────────────────────────────────────────────────
+  # Modelled on Fred v3.21.0's apps/fred-agents/config/models_catalog.yaml.
+  models_catalog.yaml:
+    version: v1
+    common_model_settings:
+      max_retries: 0
+      timeout: { connect: 10.0, read: 120.0, write: 30.0, pool: 5.0 }
+      temperature: 0.0
+    default_profile_by_capability:
+      chat: chat.mistral.small
+    # Both profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
+    # previews (read_image) only on turns with an image; text-only turns cost nothing more.
+    profiles:
+      - profile_id: chat.mistral.small
+        capability: chat
+        model_display_name: "Mistral Small 4"
+        description: "Faster and lower-cost Mistral Small profile for everyday chat tasks."
+        supports_vision: true
+        # Declared aptitude, not activation: reasoning runs only once a
+        # platform admin turns it on for this model.
+        supports_thinking: true
+        replay_mistral_thinking: true
+        model:
+          provider: openai
+          name: mistral-small-latest
+          settings:
+            base_url: https://api.mistral.ai/v1
+            max_retries: 2
+            reasoning_effort: high
+      - profile_id: chat.mistral.medium
+        capability: chat
+        model_display_name: "Mistral Medium 3.5"
+        supports_vision: true
+        supports_thinking: true
+        replay_mistral_thinking: true
+        model:
+          provider: openai
+          name: mistral-medium-latest
+          settings:
+            base_url: https://api.mistral.ai/v1
+            max_retries: 2
+            reasoning_effort: high
+            # Greedy sampling at temperature 0 requires top_p=1 on Mistral Medium.
+            top_p: 1.0
+
+  # ── address: the pod's MCP servers ─────────────────────────────────────────
+  # Agritech's MCP servers run on the cluster host, which k3d names
+  # host.k3d.internal. Each agent declares the ids it uses (MCPServerRef).
+  mcp_catalog_external.yaml:
+    version: v1
+    servers:
+      - id: mcp-agritech-markets
+        name: "Agritech markets"
+        description: "Monthly retail prices of a product on a market of the zone (WFP)."
+        prompt_group_title: "market prices"
+        enabled: true
+        transport: streamable_http
+        url: "http://host.k3d.internal:8002/mcp"
+        sse_read_timeout: 2000
+        # The server needs no identity: the person's token is never sent to it.
+        auth_mode: no_token

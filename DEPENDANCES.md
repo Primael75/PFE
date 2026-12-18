@@ -54,6 +54,49 @@ libraries loaded dynamically, some under weak copyleft: GEOS and libiconv
 links to them directly. Whether dynamically loaded LGPL libraries fit the
 licence policy is left to ADR-0005, still a draft. Fallback if refused:
 tifffile and imagecodecs (BSD-3-Clause), which read the same values.
+
+## Group `agents`
+
+Installed only on request (`uv sync --group agents`): the Agritech agent pod
+(`src/agritech/agents/`), run by Fred v3.21.0, the version pinned in
+`README.md`.
+
+| Dependency | Version | Licence | Category | Reason |
+| --- | --- | --- | --- | --- |
+| fred-sdk[agents] | ==4.6.13, from Git (below) | Apache-2.0 | Permissive | Agent definitions (`ReActAgentDefinition`, `MCPServerRef`), the version of Fred v3.21.0 |
+| fred-runtime[app] | ==4.6.13, from Git (below) | Apache-2.0 | Permissive | Serves the agent pod (`create_agent_app`); the agent-pod chart 3.21.0 validates its configuration against this version |
+
+**Source: Git, not PyPI.** Fred publishes its libraries to PyPI by hand,
+independently of its release tags, and 4.6.13 has never been published (PyPI
+stops at 4.5.10, older than Fred v3.17.0). `fred-pod`, `fred-core`,
+`fred-sdk` and `fred-runtime` are therefore taken from the Fred repository at
+the v3.21.0 release commit (`[tool.uv.sources]` in `pyproject.toml`, commit
+`e97627ac36cbda4b65025ca55ce20be7f499203b`). This departs from the rule of
+fred-deployment-factory that a committed lock never points at a checkout:
+the source is a pinned commit, not a local path, but it is not PyPI either.
+`uv sync` reads GitHub for these four packages. Switch back to PyPI once
+4.6.13 is published there.
+
+**fastapi.** `fred-core` pins `fastapi==0.139.0`, so the whole project, MCP
+servers included, uses that version (one lock); it was 0.165.0 before.
+
+**Note on LGPL.** Three packages brought by Fred's libraries are under weak
+copyleft, used unmodified and imported dynamically: `psycopg` and
+`psycopg-binary` (LGPL-3.0-only, Postgres driver of `fred-core`) and
+`jwcrypto` (LGPL-3.0-or-later, through `python-keycloak`). Fred records them
+as compliant on these terms in its `docs/swift/COPYLEFT-DEPENDENCIES.md`
+(LICENSE-02 and LICENSE-03). Accepted here as transitive dependencies; the
+general rule is left to ADR-0005.
+
+**Packages brought by Fred's libraries**: 128, licences read in their
+installed metadata on 2026-12-17 (full list: `uv tree --group agents`). All
+permissive (MIT, BSD, Apache-2.0, PSF, CNRI-Python, Unlicense) except the
+three LGPL packages above and two under MPL-2.0, file-level weak copyleft,
+used unmodified: `meteorjson` (MPL-2.0 AND (Apache-2.0 OR MIT), through
+langgraph-sdk and langsmith) and `tqdm` (MPL-2.0 AND MIT). `tokenizers`
+declares no licence in its wheel; its repository (huggingface/tokenizers) is
+Apache-2.0.
+
 ## External tools
 
 Run as separate programs to build documents; not installed by uv and not

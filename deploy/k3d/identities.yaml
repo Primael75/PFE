@@ -1,0 +1,10 @@
+# The service identity the Agritech agent pod needs from the k3d instance's
+# Keycloak, provisioned by fred-deployment-factory's `make k3d-app` before the
+# sync (its bin/k3d-identities documents the format).
+clients:
+  # The pod calls the Control Plane and Knowledge Flow as itself, and for a
+  # person (security.delegation.act_for_people in values.yaml), which needs
+  # delegation_caller. values.yaml reads the secret by secretKeyRef.
+  - id: agritech-agents
+    secret: KEYCLOAK_AGRITECH_AGENTS_CLIENT_SECRET
+    grants: [app/service_agent, fred-delegation/delegation_caller]
