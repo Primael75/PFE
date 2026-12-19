@@ -199,3 +199,13 @@ extraConfigFiles:
         sse_read_timeout: 2000
         # The server needs no identity: the person's token is never sent to it.
         auth_mode: no_token
+      - id: mcp-agritech-diagnosis
+        name: "Agritech diagnosis"
+        description: "Suspected disease or pest on a photo of a cashew, cassava, maize or tomato leaf."
+        prompt_group_title: "photo diagnosis"
+        enabled: true
+        transport: streamable_http
+        url: "http://host.k3d.internal:8078/mcp"
+        sse_read_timeout: 2000
+        # The server reads the photo in Knowledge Flow for the person.
+        auth_mode: delegated

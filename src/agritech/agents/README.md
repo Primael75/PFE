@@ -27,6 +27,7 @@ coordinator (M9b) come next.
 | Agent | Folder | MCP server (id) | Tools |
 | --- | --- | --- | --- |
 | `agritech.test.markets` | `test_agent/` | `mcp-agritech-markets` | `market_prices`, `net_price` |
+| `agritech.diagnosis` | `diagnosis/` | `mcp-agritech-diagnosis` | `diagnose_photo`; Fred's `knowledge_search` on the "Fiches phytosanitaires" library |
 
 ## Layout
 
