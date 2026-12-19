@@ -71,6 +71,14 @@ def test_markets_server_is_reached_on_the_cluster_host():
     assert servers[MARKETS_SERVER]["auth_mode"] == "no_token"
 
 
+def test_diagnosis_server_reads_photos_for_the_person():
+    servers = {s["id"]: s for s in CONFIG_FILES["mcp_catalog_external.yaml"]["servers"]}
+    assert (
+        servers["mcp-agritech-diagnosis"]["url"] == "http://host.k3d.internal:8078/mcp"
+    )
+    assert servers["mcp-agritech-diagnosis"]["auth_mode"] == "delegated"
+
+
 def test_models_default_to_mistral_small_and_both_have_vision():
     catalog = CONFIG_FILES["models_catalog.yaml"]
     profiles = {p["profile_id"]: p for p in catalog["profiles"]}
@@ -147,6 +155,7 @@ def test_fred_runtime_loads_the_pod_configuration(monkeypatch, tmp_path):
     from fred_runtime.app import load_agent_pod_config
     from fred_runtime.model_routing import load_model_catalog
 
+    from agritech.agents.diagnosis.agent import DIAGNOSIS_MCP_SERVER_ID
     from agritech.agents.test_agent.agent import MARKETS_MCP_SERVER_ID
 
     # The chart writes configuration and extraConfigFiles as YAML under
@@ -168,7 +177,10 @@ def test_fred_runtime_loads_the_pod_configuration(monkeypatch, tmp_path):
     assert loaded.app.runtime_id == "agritech-agents"
     assert loaded.security.profile == "c3"
     servers = loaded.get_mcp_configuration().servers
-    assert [server.id for server in servers] == [MARKETS_MCP_SERVER_ID]
+    assert [server.id for server in servers] == [
+        MARKETS_MCP_SERVER_ID,
+        DIAGNOSIS_MCP_SERVER_ID,
+    ]
     assert loaded.get_platform_prompt_file() is not None
     load_model_catalog(config / "models_catalog.yaml")
 
