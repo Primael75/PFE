@@ -75,6 +75,32 @@ def test_sowing_window_is_complete(path):
 
 
 @pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
+def test_season_end_is_complete(path):
+    section = load(path).get("season_end")
+    if section is None:
+        pytest.skip("zone without an end-of-rains criterion")
+    assert set(section) == {
+        "name",
+        "reference",
+        "search_from",
+        "dry_days",
+        "dry_day_mm",
+    }
+    assert section["dry_days"] > 0
+
+
+def test_zone_a_crops_have_a_cycle():
+    # The loader needs xclim (rainfall group); the other checks here do not.
+    pytest.importorskip("xclim")
+    from agritech.sowing.zone_profile import load_zone_profile
+
+    profile = load_zone_profile()
+    assert {c.id for c in profile.crops} == {"maize", "sorghum", "cowpea", "cassava"}
+    assert profile.find_crop("Maize").cycle_days == 120
+    assert profile.season_end.dry_days == 20
+
+
+@pytest.mark.parametrize("path", PROFILES, ids=lambda p: p.stem)
 def test_crop_suitability_is_complete(path):
     section = load(path).get("crop_suitability")
     if section is None:
