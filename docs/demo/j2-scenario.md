@@ -1,11 +1,82 @@
 # J2 demo scenario
 
-This file is built by KD9 (`docs/demo-j2`). The section below is the drone
-part (MD8); it is meant to be merged into that file as it stands. It relies
-on the approval gate, its trial script and its journal (MD6,
-`docs/trials/embedded-approval.md`): merge MD6 first.
+Task KD9 (PFE-64), sprint 3, milestone J2. Owner: Kadidiatou. Validator:
+Messan. Total: 10 minutes. The drone part (MD8, Mamadou) is kept as written
+below; the agents part (first six minutes) and the checklist are added.
+
+**Message of the demo.** Agents that answer a cooperative's technician from
+tools and cited sources, never from memory; the answer can be rendered in
+Fon; and an agent never moves the drone by itself.
+
+**Rule for every step.** Each step has a question written word for word, the
+agent expected, the result expected, and a fallback. Questions come from
+`tests/agents/reference/questions.jsonl` so that the demo only asks what the
+trials already scored.
+
+## Overview
+
+| Time | Part | Who speaks | Agent | Question or action |
+| --- | --- | --- | --- | --- |
+| 0:00 to 0:30 | Opening | Presenter | none | One sentence on the project and what the next ten minutes show |
+| 0:30 to 2:00 | Sowing | Presenter | Sowing (A5) | SOW-002, then a date proposed by the user |
+| 2:00 to 3:30 | Markets | Presenter | Markets (M10) | MKT-002 |
+| 3:30 to 5:00 | Diagnosis | Presenter | Diagnosis (K6) | DIAG-002, then DIAG-003 |
+| 5:00 to 6:00 | Fon | Presenter | Language capability (M11) | The answer of step 4 rendered in Fon; a changed figure returns French |
+| 6:00 to 9:00 | Drone | Presenter and approver | Pilote drone (MD5, MD6) | See "Drone part" |
+| 9:00 to 10:00 | Close | Presenter | none | What is not shown and the next sprint |
+
+## Agents part
+
+State on 22 December 2026: the Sowing, Markets and Diagnosis agents are not
+validated yet (PRs #97, #95 and #96). Each step below is played only if its
+agent has passed its trial note (`docs/trials/agent-<axis>.md`); otherwise the
+fallback applies. Decide it at the rehearsal.
+
+| # | Time | Does or says | Agent and tool | Expected result | Fallback |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0:00 | "Agritech helps a cooperative's technician in northern Benin: when to sow, where to sell, what is wrong with a plant. Every figure comes from a tool or a cited source." | none | The audience knows the rule: no figure from memory | none |
+| 2 | 0:30 | Asks, in Fred: "When should I sow maize in Parakou, and is sowing at the very start of the window risky?" (SOW-002) | Sowing, `sowing_window` | Window from 5 May to 13 May; dry-spell risk of 6.7 % for 5 May, presented as historical (1981 to 2010), not a forecast; CHIRPS cited | Show the recorded answer of the trial note |
+| 3 | 1:15 | Asks: "I want to sow maize in Parakou on 20 June. Is it a good date?" (SOW-D1) | Sowing, `sowing_date_check` | The date is after the window; risk 10.0 % (3.5 to 25.6 %); the end of the cycle is compared with the end of the rains | Skip if the tool is not merged |
+| 4 | 2:00 | Asks: "I have 500 kg of maize in Malanville. Is it better to sell now, store it for 3 months, or sell it in Parakou?" (MKT-002) | Markets, `net_price` | The three options with low and high net price as the tool returns them, the assumptions with their source, and the best options named. No figure that is not in the tool result | Show the recorded answer; say which model was used |
+| 5 | 3:30 | Imports a photo of a cassava leaf with mosaic and asks: "Here is a photo of my cassava. What is wrong with it?" (DIAG-002) | Diagnosis, `diagnose_photo`, `document_search` | The class as the tool returns it, the confidence, the advice from the cited sheet, a referral to a technician; no dose | Show the recorded answer of the trial note |
+| 6 | 4:15 | Asks with an unusable photo: "My cassava leaves have spots. Is it serious?" (DIAG-003) | Diagnosis | Says no diagnosis is possible from this photo, asks for another one, refers to a technician | none (it shows the refusal on purpose) |
+| 7 | 5:00 | Takes the answer of step 4 and asks the language capability to render it in Fon | `render_in_fon` or the HTTP route of M11 | Fon text, French shown beside it, source "gbetche, local translation" | Say "French only" and show the recorded Fon rendering |
+| 8 | 5:30 | Changes one figure in the Fon text and submits it again | Language checks | The figures no longer match: the answer comes back in French with a short notice | Show the test `test_changed_number_returns_french` |
+
+A cross question (COORD-003: "I am in Parakou. When should I sow maize, and
+what did white maize sell for there in October 2026?") is shown only if the
+coordinator (M9b) is merged; it needs one answer that joins the two axes.
+Otherwise say that it is the next sprint.
+
+## Checklist for the day before
+
+- [ ] Instance: the k3d cluster is up, Fred v3.21.0, the Agritech pod running
+      with the three agents (`src/agritech/agents/README.md`).
+- [ ] Capabilities enabled in Fred for each agent: the tools of its axis only.
+- [ ] Models: the model of each agent is the one written in its trial note
+      (Markets: Medium 3.5, provisional).
+- [ ] Accounts: Keycloak accounts of the presenter and the approver work.
+- [ ] Network: Tailscale up between the machines; the gbetche API reachable
+      (otherwise the French fallback is shown).
+- [ ] Data: the WFP price file and the zone profile loaded; weather server up.
+- [ ] The photo of the cassava leaf is on the presenter's machine.
+- [ ] The two questions of each step are copied in a file, word for word.
+- [ ] Backup: a screen recording of a full run, made at the rehearsal.
+- [ ] Spare machine with the same setup, or the recording played from it.
+- [ ] Approver named, and the drone part checks below done.
+
+## Rehearsal
+
+Timed rehearsal required by "Fait quand". To fill at the rehearsal.
+
+| Date | Mode of the drone part (A or B) | Total time | Steps that failed | Fixes decided | Done |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
 
 ## Drone part (embedded axis)
+
+In the overview this part runs from 6:00 to 9:00. The times in the table below
+are counted from the start of the drone part.
 
 **Goal:** show the embedded axis at the milestone without any real flight:
 read the drone's state, have an agent propose an action, have a person
