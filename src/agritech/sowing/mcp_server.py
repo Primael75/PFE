@@ -32,7 +32,7 @@ from agritech.data.chirps import (
     read_year,
 )
 from agritech.data.point_raster import read_point
-from agritech.sowing import onset, suitability, window
+from agritech.sowing import date_check, onset, suitability, window
 from agritech.sowing.weather import ForecastError
 from agritech.sowing.weather_mcp_server import commune_point
 from agritech.sowing.zone_profile import DEFAULT_PROFILE, ZoneProfile, load_zone_profile
@@ -202,6 +202,126 @@ def _describe(name: str, values: list[window.WindowValue]) -> str:
         for r in risks
     ]
     lines.append(f"Source: {start.source.name} ({start.source.url}).")
+    return "\n".join(lines)
+
+
+@mcp.tool(name="sowing_date_check")
+def sowing_date_check(commune: str, day: str, crop: str) -> ToolResult:
+    """Judge a sowing date proposed by the user, on past rainfall (1981-2010).
+
+    `commune` is a commune of the zone, for example "Parakou"; `day` the
+    proposed date, "MM-DD" or "YYYY-MM-DD" (the year is ignored), for example
+    "05-20"; `crop` one of maize, sorghum, cowpea, cassava. Returns the
+    historical false-start risk of that date (in %), whether it lies before,
+    in or after the sowing window, the crop cycle in days, when the cycle
+    ends, the usual end of the rains, the margin between the two, and the
+    share of past years in which the cycle ended before the rains did. All
+    historical, not a forecast of this year.
+    """
+    started = time.perf_counter()
+    profile = _profile()
+    name = profile.find_commune(commune)
+    if name is None:
+        return missing_data(f"{commune} is not a commune of zone {profile.id}.")
+    cycle = profile.find_crop(crop)
+    if cycle is None:
+        known = ", ".join(c.id for c in profile.crops)
+        return missing_data(f"{crop} is not a crop of zone {profile.id} ({known}).")
+    if profile.season_end is None:
+        return missing_data(f"Zone {profile.id} has no end-of-rains criterion.")
+    try:
+        proposed = _calendar_day(day)
+    except ValueError:
+        return missing_data(f"{day} is not a date: give MM-DD, for example 05-20.")
+    series = _rainfall().get(name)
+    settings = profile.sowing_window
+    first, last = date(settings.first_year, 1, 1), date(settings.last_year, 12, 31)
+    if series is None or series.first_day > first or series.last_day < last:
+        return missing_data(
+            f"No daily rainfall for {name} over {first.year}-{last.year}."
+        )
+    rain = series.between(first, last)
+    try:
+        summary = _summary(profile, name, rain, first)
+    except window.NotEnoughYears as error:
+        return missing_data(f"No sowing window for {name}: {error}.")
+    values = date_check.date_check_values(
+        proposed,
+        cycle,
+        summary,
+        window.split_years(rain, first),
+        settings,
+        profile.onset_criterion.wet_day_mm,
+        profile.season_end,
+        profile.rainfall,
+    )
+    logger.info(
+        "sowing_date_check %s %s %s in %.0f ms",
+        name,
+        f"{proposed:%m-%d}",
+        cycle.id,
+        (time.perf_counter() - started) * 1000,
+    )
+    return ToolResult(
+        content=_describe_date_check(name, proposed, cycle.id, values),
+        structured_content={"values": [v.model_dump(mode="json") for v in values]},
+    )
+
+
+def _calendar_day(text: str) -> date:
+    parts = text.strip().split("-")
+    if len(parts) == 3:
+        parts = parts[1:]
+    if len(parts) != 2:
+        raise ValueError(text)
+    # 2001: a year without 29 February, as the window's calendar days.
+    return date(2001, int(parts[0]), int(parts[1]))
+
+
+def _number(value: float | str) -> str:
+    # Whole days are read back as floats by the common output: shown as days.
+    return (
+        str(int(value))
+        if isinstance(value, float) and value.is_integer()
+        else str(value)
+    )
+
+
+def _describe_date_check(
+    name: str, day: date, crop: str, values: list[date_check.DateCheckValue]
+) -> str:
+    # The model reads this text: every figure with its nature and source (EF-04).
+    by_kind = {v.kind: v for v in values}
+    risk, cycle = by_kind["risk"], by_kind["cycle_days"]
+    lines = [
+        f"Sowing {crop} in {name} on {day:%m-%d} (historical, not a forecast):",
+        (
+            f"- false-start risk: {risk.value} % of past years (95 % range "
+            f"{risk.uncertainty.low} to {risk.uncertainty.high} %); "
+            f"source: {risk.source.name} ({risk.source.url})"
+        ),
+        f"- date {by_kind['position'].value}",
+        (
+            f"- crop cycle: {_number(cycle.value)} days, ending on "
+            f"{by_kind['cycle_end'].value}; source: {cycle.source.name}"
+        ),
+    ]
+    if "season_end" not in by_kind:
+        lines.append("- end of the rains not found in the reference years")
+        return "\n".join(lines)
+    end, margin = by_kind["season_end"], by_kind["margin_days"]
+    within = by_kind["cycle_within_season"]
+    lines += [
+        (
+            f"- usual end of the rains (median): {end.value}; margin: "
+            f"{_number(margin.value)} days (negative: the cycle ends after the rains)"
+        ),
+        (
+            f"- cycle ended before the rains in {within.value} % of past years "
+            f"(95 % range {within.uncertainty.low} to {within.uncertainty.high} %); "
+            f"source: {end.source.name} ({end.source.url})"
+        ),
+    ]
     return "\n".join(lines)
 
 

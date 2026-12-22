@@ -199,3 +199,23 @@ extraConfigFiles:
         sse_read_timeout: 2000
         # The server needs no identity: the person's token is never sent to it.
         auth_mode: no_token
+      - id: mcp-agritech-sowing
+        name: "Agritech sowing"
+        description: >-
+          Season onset, sowing window and false-start risk, check of a proposed sowing date
+          against the end of the rains, and crop suitability, for a commune of the zone.
+        prompt_group_title: "sowing"
+        enabled: true
+        transport: streamable_http
+        url: "http://host.k3d.internal:8003/mcp"
+        sse_read_timeout: 2000
+        auth_mode: no_token
+      - id: mcp-agritech-weather
+        name: "Agritech weather"
+        description: "Daily rain and temperature forecast for up to 14 days (Open-Meteo)."
+        prompt_group_title: "weather"
+        enabled: true
+        transport: streamable_http
+        url: "http://host.k3d.internal:8004/mcp"
+        sse_read_timeout: 2000
+        auth_mode: no_token
