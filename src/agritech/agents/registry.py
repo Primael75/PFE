@@ -6,13 +6,13 @@ since an agent can only call agents of its own pod.
 
 from fred_sdk.contracts.models import GraphAgentDefinition, ReActAgentDefinition
 
-from agritech.agents.test_agent.agent import MARKETS_TEST_AGENT
+from agritech.agents.markets.agent import MARKETS_AGENT
 
 AgentDefinition = ReActAgentDefinition | GraphAgentDefinition
 
 
 def build_registry() -> dict[str, AgentDefinition]:
-    agents: tuple[AgentDefinition, ...] = (MARKETS_TEST_AGENT,)
+    agents: tuple[AgentDefinition, ...] = (MARKETS_AGENT,)
     return {agent.agent_id: agent for agent in agents}
 
 

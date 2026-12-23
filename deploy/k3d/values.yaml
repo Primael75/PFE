@@ -191,8 +191,8 @@ extraConfigFiles:
     servers:
       - id: mcp-agritech-markets
         name: "Agritech markets"
-        description: "Monthly retail prices of a product on a market of the zone (WFP)."
-        prompt_group_title: "market prices"
+        description: "Monthly retail prices on the markets of the zone (WFP) and net price of the selling options."
+        prompt_group_title: "market prices and net price"
         enabled: true
         transport: streamable_http
         url: "http://host.k3d.internal:8002/mcp"
