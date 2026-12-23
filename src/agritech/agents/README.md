@@ -171,6 +171,28 @@ Fred v3.21.0's: Mistral Small 4 (default chat profile) and Mistral Medium
 `supports_vision` (image previews and `read_image`, sent only on turns with
 an image). The final model is confirmed by M4.
 
+A third profile, `chat.local.qwen`, is a local model: Qwen3.5 4B
+(`agritech-qwen3.5-4b`, Apache-2.0, Q4_K_M), served by Ollama on the cluster
+host at `http://host.k3d.internal:11434`. It is not the default; a request
+selects it with `chat_profile_id`, and a platform admin allows the model
+for the team first.
+
+- **Native `ollama` provider, not the OpenAI-compatible API.** No API key
+  is sent to Ollama. Thinking, on by default in this model, is turned off
+  with `reasoning: false`, which Fred passes to the model. Through the
+  OpenAI-compatible API, only `reasoning_effort` turns it off, and Fred
+  removes that setting on every turn that does not reason.
+- **Context of 16384 tokens** (`num_ctx`), above the Modelfile's 8192:
+  Fred's prompt and the tool schemas take most of 8192, and one full
+  `market_prices` series is about 3100 tokens. Ollama 0.40 refuses a longer
+  prompt with an error. 32768 does not fit the 4 GB GPU.
+- **Temperature 0.0**, from `common_model_settings`, as for the other
+  profiles; it replaces the Modelfile's 0.2.
+- **No vision** for now (`supports_vision: false`).
+- **Read timeout.** Fred builds one HTTP client for the whole pod, with the
+  timeouts of `common_model_settings` (120 s read); a profile cannot raise
+  it.
+
 ## Platform prompt
 
 `deploy/k3d/platform_prompt.json` is Fred v3.21.0's

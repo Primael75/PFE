@@ -148,7 +148,7 @@ extraConfigFiles:
       temperature: 0.0
     default_profile_by_capability:
       chat: chat.mistral.small
-    # Both profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
+    # The Mistral profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
     # previews (read_image) only on turns with an image; text-only turns cost nothing more.
     profiles:
       - profile_id: chat.mistral.small
@@ -182,6 +182,27 @@ extraConfigFiles:
             reasoning_effort: high
             # Greedy sampling at temperature 0 requires top_p=1 on Mistral Medium.
             top_p: 1.0
+      # A local model, served by Ollama on the cluster host. Native provider:
+      # no API key is sent, and `reasoning: false` reaches the model, while
+      # Fred strips the only setting that turns thinking off through Ollama's
+      # OpenAI-compatible API (reasoning_effort).
+      - profile_id: chat.local.qwen
+        capability: chat
+        model_display_name: "Qwen3.5 4B (local)"
+        description: "Qwen3.5 4B (Apache-2.0, Q4_K_M), served by Ollama on the cluster host."
+        supports_vision: false
+        supports_thinking: false
+        context_window_tokens: 16384
+        model:
+          provider: ollama
+          name: agritech-qwen3.5-4b
+          settings:
+            base_url: http://host.k3d.internal:11434
+            # Thinking is on by default in this model: off, as for the others.
+            reasoning: false
+            # Above the Modelfile's 8192, which cannot hold Fred's prompt and
+            # one price series; 32768 does not fit the 4 GB GPU.
+            num_ctx: 16384
 
   # ── address: the pod's MCP servers ─────────────────────────────────────────
   # Agritech's MCP servers run on the cluster host, which k3d names

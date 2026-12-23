@@ -71,12 +71,35 @@ def test_markets_server_is_reached_on_the_cluster_host():
     assert servers[MARKETS_SERVER]["auth_mode"] == "no_token"
 
 
-def test_models_default_to_mistral_small_and_both_have_vision():
+MODEL_PROFILES = {
+    p["profile_id"]: p for p in CONFIG_FILES["models_catalog.yaml"]["profiles"]
+}
+
+
+def test_models_default_to_mistral_small_and_mistral_has_vision():
     catalog = CONFIG_FILES["models_catalog.yaml"]
-    profiles = {p["profile_id"]: p for p in catalog["profiles"]}
     assert catalog["default_profile_by_capability"]["chat"] == "chat.mistral.small"
-    assert set(profiles) == {"chat.mistral.small", "chat.mistral.medium"}
-    assert all(profile["supports_vision"] is True for profile in profiles.values())
+    assert set(MODEL_PROFILES) == {
+        "chat.mistral.small",
+        "chat.mistral.medium",
+        "chat.local.qwen",
+    }
+    for profile_id in ("chat.mistral.small", "chat.mistral.medium"):
+        assert MODEL_PROFILES[profile_id]["supports_vision"] is True
+
+
+def test_local_model_is_ollama_on_the_cluster_host_without_thinking():
+    profile = MODEL_PROFILES["chat.local.qwen"]
+    model = profile["model"]
+    # Native provider: Fred sends no API key to Ollama.
+    assert model["provider"] == "ollama"
+    assert not {"api_key", "openai_api_key"} & set(model["settings"])
+    assert model["settings"]["base_url"] == "http://host.k3d.internal:11434"
+    # Thinking is the model's default; Fred keeps this key when reasoning is off.
+    assert model["settings"]["reasoning"] is False
+    assert model["settings"]["num_ctx"] == profile["context_window_tokens"]
+    assert profile["supports_thinking"] is False
+    assert profile["supports_vision"] is False
 
 
 def test_platform_prompt_is_added_by_the_helmfile():
@@ -170,7 +193,13 @@ def test_fred_runtime_loads_the_pod_configuration(monkeypatch, tmp_path):
     servers = loaded.get_mcp_configuration().servers
     assert [server.id for server in servers] == [MARKETS_MCP_SERVER_ID]
     assert loaded.get_platform_prompt_file() is not None
-    load_model_catalog(config / "models_catalog.yaml")
+    catalog = load_model_catalog(config / "models_catalog.yaml")
+    local = next(p for p in catalog.profiles if p.profile_id == "chat.local.qwen")
+    assert local.model.provider == "ollama"
+    # Fred removes only reasoning_effort when a turn does not reason.
+    from fred_runtime.model_routing.contracts import without_reasoning_settings
+
+    assert without_reasoning_settings(local.model).settings["reasoning"] is False
 
 
 def test_helm_template_renders_the_chart():

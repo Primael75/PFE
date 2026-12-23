@@ -105,3 +105,12 @@ imported by our code.
 | Tool | Version | Licence | Category | Reason |
 | --- | --- | --- | --- | --- |
 | PlantUML, MIT build (`net.sourceforge.plantuml:plantuml-mit`) | 1.2026.10 | MIT | Permissive | Export the UML diagrams of `docs/uml/` (`scripts/render_uml.py`); the default PlantUML build is GPL, so only the MIT build is used |
+
+## External services
+
+Run as separate programs; not installed by uv and not imported by our code.
+
+| Service | Version | Licence | Category | Reason |
+| --- | --- | --- | --- | --- |
+| Ollama | 0.40.25 | MIT | Permissive | Serves the local model on the cluster host (`chat.local.qwen`, `deploy/k3d/values.yaml`) |
+| Qwen3.5 4B, Q4_K_M (`qwen3.5:4b`, as `agritech-qwen3.5-4b`) | as pulled by Ollama | Apache-2.0 | Permissive | Local chat model of the agent pod, tried on the Markets agent |
