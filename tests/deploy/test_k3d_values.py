@@ -83,6 +83,7 @@ def test_models_default_to_mistral_small_and_mistral_has_vision():
         "chat.mistral.small",
         "chat.mistral.medium",
         "chat.local.qwen",
+        "chat.cloud.deepseek",
     }
     for profile_id in ("chat.mistral.small", "chat.mistral.medium"):
         assert MODEL_PROFILES[profile_id]["supports_vision"] is True
@@ -98,6 +99,22 @@ def test_local_model_is_ollama_on_the_cluster_host_without_thinking():
     # Thinking is the model's default; Fred keeps this key when reasoning is off.
     assert model["settings"]["reasoning"] is False
     assert model["settings"]["num_ctx"] == profile["context_window_tokens"]
+    assert profile["supports_thinking"] is False
+    assert profile["supports_vision"] is False
+
+
+def test_cloud_model_goes_through_the_host_ollama_without_thinking():
+    profile = MODEL_PROFILES["chat.cloud.deepseek"]
+    model = profile["model"]
+    assert profile["model_display_name"] == "DeepSeek V4.1 Flash (Ollama Cloud)"
+    assert model["provider"] == "ollama"
+    assert model["name"] == "deepseek-v4.1-flash:1214-cloud"
+    # The host's Ollama signs in to Ollama Cloud: no key in the profile.
+    assert set(model["settings"]) == {"base_url", "reasoning"}
+    assert model["settings"]["base_url"] == "http://host.k3d.internal:11434"
+    assert model["settings"]["reasoning"] is False
+    # num_ctx has no effect on a cloud model; the window is the model's own.
+    assert profile["context_window_tokens"] == 1048576
     assert profile["supports_thinking"] is False
     assert profile["supports_vision"] is False
 
@@ -194,12 +211,14 @@ def test_fred_runtime_loads_the_pod_configuration(monkeypatch, tmp_path):
     assert [server.id for server in servers] == [MARKETS_MCP_SERVER_ID]
     assert loaded.get_platform_prompt_file() is not None
     catalog = load_model_catalog(config / "models_catalog.yaml")
-    local = next(p for p in catalog.profiles if p.profile_id == "chat.local.qwen")
-    assert local.model.provider == "ollama"
     # Fred removes only reasoning_effort when a turn does not reason.
     from fred_runtime.model_routing.contracts import without_reasoning_settings
 
-    assert without_reasoning_settings(local.model).settings["reasoning"] is False
+    profiles = {p.profile_id: p for p in catalog.profiles}
+    for profile_id in ("chat.local.qwen", "chat.cloud.deepseek"):
+        model = profiles[profile_id].model
+        assert model.provider == "ollama"
+        assert without_reasoning_settings(model).settings["reasoning"] is False
 
 
 def test_helm_template_renders_the_chart():

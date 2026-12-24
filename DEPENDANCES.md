@@ -112,5 +112,6 @@ Run as separate programs; not installed by uv and not imported by our code.
 
 | Service | Version | Licence | Category | Reason |
 | --- | --- | --- | --- | --- |
-| Ollama | 0.40.25 | MIT | Permissive | Serves the local model on the cluster host (`chat.local.qwen`, `deploy/k3d/values.yaml`) |
+| Ollama | 0.40.25 | MIT | Permissive | Serves the local model on the cluster host (`chat.local.qwen`, `deploy/k3d/values.yaml`) and forwards the cloud model to Ollama Cloud (`chat.cloud.deepseek`) |
 | Qwen3.5 4B, Q4_K_M (`qwen3.5:4b`, as `agritech-qwen3.5-4b`) | as pulled by Ollama | Apache-2.0 | Permissive | Local chat model of the agent pod, tried on the Markets agent |
+| DeepSeek V4.1 Flash on Ollama Cloud (`deepseek-v4.1-flash:1214-cloud`) | 1214 tag | Weights: MIT for the 1017 release, 1214 to be confirmed; Ollama Cloud: paid per token | Permissive weights, paid hosted service | Cloud chat model of the agent pod, to bench on the Markets agent; the questions leave the machine: no personal data |

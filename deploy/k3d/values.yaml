@@ -203,6 +203,25 @@ extraConfigFiles:
             # Above the Modelfile's 8192, which cannot hold Fred's prompt and
             # one price series; 32768 does not fit the 4 GB GPU.
             num_ctx: 16384
+      # A cloud model: the host's Ollama forwards it to Ollama Cloud with its
+      # own sign-in, so Fred sends no key. Paid per token; the questions leave
+      # the machine, so no personal data. No num_ctx: a cloud model ignores
+      # it (same prompt token count with num_ctx 1024 and without).
+      - profile_id: chat.cloud.deepseek
+        capability: chat
+        model_display_name: "DeepSeek V4.1 Flash (Ollama Cloud)"
+        description: "DeepSeek V4.1 Flash, run on Ollama Cloud through the cluster host's Ollama. Paid per token; no personal data."
+        supports_vision: false
+        supports_thinking: false
+        # The context Ollama reports for this model; Fred only shows it.
+        context_window_tokens: 1048576
+        model:
+          provider: ollama
+          name: deepseek-v4.1-flash:1214-cloud
+          settings:
+            base_url: http://host.k3d.internal:11434
+            # Thinking is on by default in this model (level high): off.
+            reasoning: false
 
   # ── address: the pod's MCP servers ─────────────────────────────────────────
   # Agritech's MCP servers run on the cluster host, which k3d names
