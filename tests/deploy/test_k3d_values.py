@@ -76,9 +76,9 @@ MODEL_PROFILES = {
 }
 
 
-def test_models_default_to_mistral_small_and_mistral_has_vision():
+def test_models_default_to_deepseek_and_mistral_has_vision():
     catalog = CONFIG_FILES["models_catalog.yaml"]
-    assert catalog["default_profile_by_capability"]["chat"] == "chat.mistral.small"
+    assert catalog["default_profile_by_capability"]["chat"] == "chat.cloud.deepseek"
     assert set(MODEL_PROFILES) == {
         "chat.mistral.small",
         "chat.mistral.medium",

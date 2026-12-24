@@ -12,7 +12,8 @@
 #   posture  a switch set as for Fred's own fred-agents on this instance:
 #            c3, delegation
 #   choice   a choice this pod makes, which the chart leaves open
-#   models   Mistral, through its OpenAI-compatible API
+#   models   DeepSeek V4.1 Flash on Ollama Cloud (default), Mistral, a local
+#            Qwen through Ollama
 #   sizing   one replica
 # =============================================================================
 
@@ -147,7 +148,8 @@ extraConfigFiles:
       timeout: { connect: 10.0, read: 120.0, write: 30.0, pool: 5.0 }
       temperature: 0.0
     default_profile_by_capability:
-      chat: chat.mistral.small
+      # Accepted by the team (ADR-0002); benched on the Markets agent only.
+      chat: chat.cloud.deepseek
     # The Mistral profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
     # previews (read_image) only on turns with an image; text-only turns cost nothing more.
     profiles:
