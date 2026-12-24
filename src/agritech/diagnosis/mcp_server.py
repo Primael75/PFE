@@ -92,20 +92,24 @@ async def diagnose_photo(document_uid: str) -> ToolResult:
     started = time.perf_counter()
     authorization, grant = _caller_credentials()
     data = await _get_source().fetch(document_uid, authorization, grant)
+    fetched = time.perf_counter()
     if data is None:
         return missing_data(f"No photo found for document {document_uid}.")
     # Inference is CPU-bound: run it in a thread so the server stays responsive.
     result = await asyncio.to_thread(
         diagnosis.diagnose_photo, _get_classifier(), data, date.today()
     )
+    diagnosed = time.perf_counter()
     if result is None:
         return missing_data(f"Document {document_uid} is not a readable photo.")
     logger.info(
-        "diagnose_photo %s: %s (%.2f) in %.0f ms",
+        "diagnose_photo %s: %s (%.2f) in %.0f ms (download %.0f, inference %.0f)",
         document_uid,
         result.value,
         result.uncertainty,
-        (time.perf_counter() - started) * 1000,
+        (diagnosed - started) * 1000,
+        (fetched - started) * 1000,
+        (diagnosed - fetched) * 1000,
     )
     return to_tool_result(result)
 
