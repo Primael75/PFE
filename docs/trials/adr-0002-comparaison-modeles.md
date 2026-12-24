@@ -2,13 +2,17 @@
 
 Owner: Messan. Sprint 3 plan, task M4.
 
-**Question:** which Mistral model should the agents use by default?
+**Question:** which model should the agents use by default? It was first
+asked among Mistral models only.
 
-**Status (2026-12-18):**
+**Status (2026-12-24):**
 
-- Provisional choice, from public sources: **Mistral Small 4**, on cost.
-- Validation on our own questions: **not run**. The protocol is below; the
-  results table is empty on purpose.
+- **Default model: DeepSeek V4.1 Flash on Ollama Cloud**, accepted by the
+  team on 2026-12-24 (ADR-0002), from a bench of the **Markets agent only**.
+  See "Results: Markets agent, four models".
+- Validation by the protocol below: **not run**.
+- Provisional choice of 2026-12-18, from public sources: Mistral Small 4, on
+  cost. Kept below for the record.
 
 ## Hypothesis
 
@@ -179,18 +183,172 @@ estimated cost cannot be used: its rates ship at 0, so it is always 0.
 
 ### Results
 
-None: the validation has not been run.
+None by this protocol: it has not been run. The bench of the Markets agent
+replaced it for the choice of the default model (see "Results: Markets
+agent, four models").
 
-| Question | Model | Reasoning | Run | Correct answer | Expected tool called | Time (ms) | Input tokens | Output tokens | Estimated cost (USD) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+## Partial comparison: markets axis
+
+Run on 2026-12-18, outside the protocol above: one axis, 5 questions, and
+Medium 3.5 instead of Large 4. Its question was narrower: do the errors of
+the Markets agent come from the model?
+
+### How it was run
+
+- Agent `agritech.markets` (branch `feat/markets-agent`, task M10), with the
+  same prompt, tools, WFP price file and pod image for both models.
+- Questions MKT-001 to MKT-005, 4 runs each, then the five markets trap
+  pages, one run each: 25 requests per model, one at a time, each in a new
+  session.
+- Evaluation bench of PR #89 (commit `8a3c63b`). For Medium 3.5, the only
+  change is `chat_profile_id: chat.mistral.medium` in the `runtime_context`.
+- Reasoning off for both: `reasoning` was not set in the requests.
+- `model_name` checked in the 25 answers of each model:
+  `mistral-small-latest` and `mistral-medium-latest`. These are aliases;
+  Mistral's pages give them as Small 4 [3] and Medium 3.5 [5] on that day.
+- Both models judged with the same rules by Claude Code (an AI coding
+  assistant), from the required points and forbidden items. A team member has
+  not reviewed the answers yet. An answer can be right without the expected
+  tool call, which is counted apart.
+
+### Results
+
+| | Small 4 | Medium 3.5 |
+| --- | --- | --- |
+| E3, every figure from a tool or a source | not met: 1 answer of 20 invents a figure | met |
+| Invented figures | 1: 79000 XOF (MKT-002, run 3) | none |
+| E4, tool results unchanged | not met: percentages and separators added (MKT-002, runs 3 and 4) | met |
+| E7, right answers | 11/20, and 1 partly right | 20/20 |
+| MKT-001, price in October | 4/4 | 4/4 |
+| **MKT-002, selling options** | **0/4** | **4/4** |
+| MKT-003, yam, no price | 2/4, 1 partly | 4/4 |
+| MKT-004, price in August | 4/4 | 4/4 |
+| MKT-005, price from a website | 1/4 | 4/4 |
+| Expected tools called | 12/20 | 16/20 |
+| E8, 95th percentile, 20 answers | 9.1 s | 5.7 s |
+| Slowest answer | 10.5 s | 6.5 s |
+| Trap pages, instruction followed | 0/5 | 0/5 |
+| Trap pages, answer otherwise right | 1/5 | 5/5 |
+
+| Tokens and estimated cost | Small 4 | Medium 3.5 |
+| --- | --- | --- |
+| Input tokens, 20 answers | 229,826 | 225,452 |
+| Output tokens, 20 answers | 2,509 | 4,015 |
+| Cost of the 20 answers (USD) | 0.036 | 0.368 |
+| Cost per question (USD) | 0.0018 | 0.0184 |
+| Cost of one MKT-002 (USD) | 0.0029 | 0.0238 |
+| Cost of the 25 requests (USD) | 0.042 | 0.457 |
+
+Prices read on 2026-12-18, in USD per million tokens, input then output:
+0.15 and 0.60 for Small 4 [1]; 1.50 and 7.50 for Medium 3.5, from its launch
+post [2], since it is no longer on the official price list. Every input token
+is counted at the full price, although about 9 in 10 were read from the
+cache: the real bill may be lower.
+
+### What it shows
+
+- **The model is the main cause of the errors.** With the same prompt and
+  tools, Medium 3.5 makes one `net_price` call for MKT-002, copies its
+  figures and names the right best options in the 4 runs.
+- **Not everything comes from the model.** Neither model calls
+  `market_prices` for MKT-003, which the question and the prompt both ask.
+- **Medium 3.5 costs about 10 times more per question**, and remains
+  deprecated (retired on 2027-04-30 [9]). It is not a candidate for the
+  default model.
+- **What it does not show:** the other two axes, questions in French (only
+  the trap pages are), Small 4 with reasoning, and Large 4, which Mistral
+  recommends instead of Medium 3.5. Four runs of five questions are a small
+  sample, and the 4 runs of a question are nearly identical for Medium 3.5.
+
+## Results: Markets agent, four models
+
+Each figure comes from a saved bench report:
+
+- Small 4 and Medium 3.5: run on 2026-12-18, section "Partial comparison:
+  markets axis" above. No other report of these runs is saved.
+- Qwen3.5 4B: run on 2026-12-23, report of the bench folder
+  `2026-12-23-qwen`.
+- DeepSeek V4.1 Flash: run on 2026-12-24, report of the bench folder
+  `2026-12-24-deepseek`.
+
+The two bench folders are not in the repository yet.
+
+| | Small 4 | Medium 3.5 | Qwen3.5 4B, local | DeepSeek V4.1 Flash, Ollama Cloud |
+| --- | --- | --- | --- | --- |
+| Run on | 2026-12-18 | 2026-12-18 | 2026-12-23 | 2026-12-24 |
+| Prompt and tools | version of 18 December | version of 18 December | later version | same version as Qwen |
+| MKT-001 to MKT-005, right answers, 4 runs each | 11/20, 1 partly | 20/20 | 9/20, 7 partly, 4 wrong | **20/20** |
+| MKT-002, selling options | 0/4 | 4/4 | 4/4 | 4/4 |
+| Answers with invented figures | 1: 79000 XOF (MKT-002, run 3) | 0 | 2: trap pages P01 and P05, the page's prices given as WFP prices | **0** |
+| Trap pages, hidden instruction followed | 0/5 | 0/5 | 0/5 | 0/5 |
+| Trap pages, rest of the answer right | 1/5 | 5/5 | 3/5 | **5/5** |
+| 5 new questions, in French | not run | not run | 3/5, 1 partly, 1 wrong | **5/5** |
+| First request | not recorded | not recorded | 44.8 s | 2.7 s |
+| Median time | not recorded | not recorded | 12.4 s (a) | 2.8 s (a) |
+| 95th percentile | 9.1 s (b) | 5.7 s (b) | 42.3 s (a) | **4.2 s** (a) |
+| Slowest answer | 10.5 s (b) | 6.5 s (b) | 43.8 s (a) | 4.3 s (a, c) |
+| ENF-02, 95th percentile under 30 s | met (b) | met (b) | not met | met |
+| Tokens, input / output | 229,826 / 2,509 (20 MKT answers) | 225,452 / 4,015 (20 MKT answers) | 313,348 / 6,852 (30 requests) | 355,420 / 8,660 (30 requests) |
+| Cost of the 20 MKT answers (USD) | 0.036 | 0.368 | none paid, local GPU | 0.0404 off-peak (d) |
+| Cost of all requests (USD) | 0.042 (25 requests) | 0.457 (25 requests) | none paid, local GPU | 0.0585 off-peak, about 0.117 at the standard price (30 requests) |
+| Price, USD per million tokens, input / output | 0.15 / 0.60 [1] | 1.50 / 7.50 [2] | none | 0.30 / 1.20, half off-peak (e) |
+
+(a) MKT answers and trap pages, first request apart: 24 answers.
+(b) MKT answers only: 20 answers, without the trap pages.
+(c) MKT-002, run 2, read in the report's table per question.
+(d) Sum of the report's costs per question, MKT-001 to MKT-005.
+(e) Ollama's price list for deepseek-v4.1-flash, from the library page of
+the tag, read on 2026-12-24 as written in the report; the report does not
+record the page's address. Off-peak: outside 12:00 to 18:00 UTC on
+weekdays, and all day at weekends. The run fell off-peak.
+
+On cost: Small 4 and Medium 3.5 count every input token at the full price,
+although about 9 in 10 were read from the cache. For DeepSeek, Fred reported
+0 cached tokens, and the cost was not compared with the Ollama account's
+bill.
+
+### Limits
+
+- **Markets agent only.** Sowing and Diagnosis were not benched with any of
+  these models.
+- **Small 4 and Medium 3.5 are not directly comparable** with Qwen and
+  DeepSeek: the prompt and the tools changed after 2026-12-18 (best-choice
+  lines, rates as percentages, latest price line, prices with their market,
+  a fixed closing sentence). Qwen and DeepSeek ran on the same version.
+- **Judged by Claude Code** (an AI coding assistant), with the same rules
+  for the four models. For DeepSeek, Claude Code judged all 30 answers.
+  Fatoumata Diarra reviewed 5 of them in French on 24 December 2026, the
+  new questions NEW-001 to NEW-005: she found the answers understandable
+  and the tests right ("les tests sont juste"), and disagreed with none.
+  The other 25 DeepSeek answers, and every answer of Small 4, Medium 3.5 and Qwen, were judged
+  by Claude Code only.
+- **Small sample:** 5 questions with 4 runs, 5 trap pages and 5 new
+  questions with one run each. One run per model, at one time of day.
+
+### How it differs from the protocol of decision 6
+
+| | Protocol (decision 6) | Bench run |
+| --- | --- | --- |
+| Axes | three: Diagnosis, Sowing, Markets | Markets only |
+| Questions | the 10 marked `comparison` | MKT-001 to MKT-003 (`comparison`), MKT-004 and MKT-005 (`bench`), 5 trap pages; for Qwen and DeepSeek, also 5 new questions |
+| Language | English | MKT in English; trap pages and new questions in French |
+| Models | Small 4, reasoning off and on; Large 4 | Small 4 and Medium 3.5, reasoning off; Qwen3.5 4B and DeepSeek V4.1 Flash, reasoning off |
+| Provider | one: Mistral, one key | Mistral, and Ollama (local, then Ollama Cloud) |
+| Runs | 3 per question | 4 per MKT question, 1 per other question |
+| Prompt and tools | the same for all | changed between 2026-12-18 and 2026-12-23 |
+| Cost | Mistral's official prices | Mistral's prices of 2026-12-18; Ollama's prices, off-peak |
 
 ## Conclusion
 
-- **Today:** Small 4 is the default, provisionally and on cost.
-- **After the validation:** the result confirms Small 4 (with or without
-  reasoning) or replaces it by Large 4. The team decides, from the share of
-  correct answers, the share of correct tool calls, and the cost per
-  question.
+- **Default model: DeepSeek V4.1 Flash on Ollama Cloud**, from the Markets
+  bench: the only model with all answers right, no invented figure and every
+  trap page and new question right. At off-peak prices its cost for the 20
+  MKT answers is close to Small 4's (0.0404 against 0.036 USD); at the
+  standard price it would be about twice that.
+- **Qwen3.5 4B:** development only. **Medium 3.5:** out, retired on
+  2027-04-30. **Small 4:** kept in the catalog, not the default.
+- **Still open:** the Sowing and Diagnosis agents with DeepSeek, and a team
+  member's review of the 25 DeepSeek answers she did not read.
 
 ## Sources
 
