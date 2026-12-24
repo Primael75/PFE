@@ -12,7 +12,8 @@
 #   posture  a switch set as for Fred's own fred-agents on this instance:
 #            c3, delegation
 #   choice   a choice this pod makes, which the chart leaves open
-#   models   Mistral, through its OpenAI-compatible API
+#   models   DeepSeek V4.1 Flash on Ollama Cloud (default), Mistral, a local
+#            Qwen through Ollama
 #   sizing   one replica
 # =============================================================================
 
@@ -147,8 +148,9 @@ extraConfigFiles:
       timeout: { connect: 10.0, read: 120.0, write: 30.0, pool: 5.0 }
       temperature: 0.0
     default_profile_by_capability:
-      chat: chat.mistral.small
-    # Both profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
+      # Accepted by the team (ADR-0002); benched on the Markets agent only.
+      chat: chat.cloud.deepseek
+    # The Mistral profiles declare vision, as in Fred's catalog: Fred 3.21 sends image
     # previews (read_image) only on turns with an image; text-only turns cost nothing more.
     profiles:
       - profile_id: chat.mistral.small
@@ -182,6 +184,46 @@ extraConfigFiles:
             reasoning_effort: high
             # Greedy sampling at temperature 0 requires top_p=1 on Mistral Medium.
             top_p: 1.0
+      # A local model, served by Ollama on the cluster host. Native provider:
+      # no API key is sent, and `reasoning: false` reaches the model, while
+      # Fred strips the only setting that turns thinking off through Ollama's
+      # OpenAI-compatible API (reasoning_effort).
+      - profile_id: chat.local.qwen
+        capability: chat
+        model_display_name: "Qwen3.5 4B (local)"
+        description: "Qwen3.5 4B (Apache-2.0, Q4_K_M), served by Ollama on the cluster host."
+        supports_vision: false
+        supports_thinking: false
+        context_window_tokens: 16384
+        model:
+          provider: ollama
+          name: agritech-qwen3.5-4b
+          settings:
+            base_url: http://host.k3d.internal:11434
+            # Thinking is on by default in this model: off, as for the others.
+            reasoning: false
+            # Above the Modelfile's 8192, which cannot hold Fred's prompt and
+            # one price series; 32768 does not fit the 4 GB GPU.
+            num_ctx: 16384
+      # A cloud model: the host's Ollama forwards it to Ollama Cloud with its
+      # own sign-in, so Fred sends no key. Paid per token; the questions leave
+      # the machine, so no personal data. No num_ctx: a cloud model ignores
+      # it (same prompt token count with num_ctx 1024 and without).
+      - profile_id: chat.cloud.deepseek
+        capability: chat
+        model_display_name: "DeepSeek V4.1 Flash (Ollama Cloud)"
+        description: "DeepSeek V4.1 Flash, run on Ollama Cloud through the cluster host's Ollama. Paid per token; no personal data."
+        supports_vision: false
+        supports_thinking: false
+        # The context Ollama reports for this model; Fred only shows it.
+        context_window_tokens: 1048576
+        model:
+          provider: ollama
+          name: deepseek-v4.1-flash:1214-cloud
+          settings:
+            base_url: http://host.k3d.internal:11434
+            # Thinking is on by default in this model (level high): off.
+            reasoning: false
 
   # ── address: the pod's MCP servers ─────────────────────────────────────────
   # Agritech's MCP servers run on the cluster host, which k3d names

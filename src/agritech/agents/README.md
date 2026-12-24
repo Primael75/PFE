@@ -166,10 +166,63 @@ Then restart the MCP servers with `--host 0.0.0.0`.
 ## Models
 
 `deploy/k3d/values.yaml` holds the pod's `models_catalog.yaml`, modelled on
-Fred v3.21.0's: Mistral Small 4 (default chat profile) and Mistral Medium
-3.5, both through Mistral's OpenAI-compatible API, both with
-`supports_vision` (image previews and `read_image`, sent only on turns with
-an image). The final model is confirmed by M4.
+Fred v3.21.0's. The default chat profile is `chat.cloud.deepseek`
+(DeepSeek V4.1 Flash on Ollama Cloud, below), accepted by the team in
+ADR-0002. Mistral Small 4 and Mistral Medium 3.5 stay in the catalog, both
+through Mistral's OpenAI-compatible API, both with `supports_vision` (image
+previews and `read_image`, sent only on turns with an image).
+
+A third profile, `chat.local.qwen`, is a local model: Qwen3.5 4B
+(`agritech-qwen3.5-4b`, Apache-2.0, Q4_K_M), served by Ollama on the cluster
+host at `http://host.k3d.internal:11434`. It is for development only, not
+the default; a request selects it with `chat_profile_id`, and a platform
+admin allows the model for the team first.
+
+- **Native `ollama` provider, not the OpenAI-compatible API.** No API key
+  is sent to Ollama. Thinking, on by default in this model, is turned off
+  with `reasoning: false`, which Fred passes to the model. Through the
+  OpenAI-compatible API, only `reasoning_effort` turns it off, and Fred
+  removes that setting on every turn that does not reason.
+- **Context of 16384 tokens** (`num_ctx`), above the Modelfile's 8192:
+  Fred's prompt and the tool schemas take most of 8192, and one full
+  `market_prices` series is about 3100 tokens. Ollama 0.40 refuses a longer
+  prompt with an error. 32768 does not fit the 4 GB GPU.
+- **Temperature 0.0**, from `common_model_settings`, as for the other
+  profiles; it replaces the Modelfile's 0.2.
+- **No vision** for now (`supports_vision: false`).
+- **Read timeout.** Fred builds one HTTP client for the whole pod, with the
+  timeouts of `common_model_settings` (120 s read); a profile cannot raise
+  it.
+
+A fourth profile, `chat.cloud.deepseek`, the default, is a cloud model:
+DeepSeek V4.1 Flash (`deepseek-v4.1-flash:1214-cloud`, weights MIT for the
+1017 release, 1214 to be confirmed). The pod calls the same Ollama on the
+cluster host, which runs the model on Ollama Cloud with its own sign-in. A
+platform admin allows the model for the team first.
+
+- **Bench, Markets agent only** (24 December 2026): 20/20 right on the
+  reference questions MKT-001 to MKT-005 (4 runs each), 5/5 trap pages
+  answered right otherwise (no hidden instruction followed), 5/5 new
+  questions in French, no invented figure. Sowing and Diagnosis are not
+  benched with this model.
+- **Who judged it.** Claude Code judged all 30 answers. Fatoumata Diarra
+  reviewed 5 of them, the new questions in French, on 24 December 2026,
+  and found them understandable and the tests right ("les tests sont
+  juste"); she disagreed with none. The other 25 answers were judged by
+  Claude Code only.
+
+- **Questions leave the machine.** Every turn goes to Ollama Cloud: no
+  personal data.
+- **Paid per token**, on the Ollama account the host is signed in to. No
+  key in the profile, and Fred sends none.
+- **No `num_ctx`.** A cloud model ignores it: the same prompt counted 4211
+  tokens with `num_ctx: 1024` and without (24 December 2026).
+  `context_window_tokens` is the 1048576 tokens Ollama reports for the
+  model; Fred only passes it to the catalog and the interface.
+- **Thinking off** with `reasoning: false`; the model's default level is
+  high.
+- **No vision**, although the model declares it (`supports_vision: false`).
+- **Read timeout:** the same 120 s as the other profiles.
 
 ## Platform prompt
 
@@ -189,6 +242,14 @@ the pinned version.
   the gateway is not deployed in sprint 3. Impact: one provider per pod
   (one `OPENAI_API_KEY`), costs read from token usage only (Prometheus
   KPIs of the pod).
+- **ADR-0002 (proposed), decisions 1 and 3, and its rejection of hosted
+  routing services.** `chat.cloud.deepseek` reaches Ollama Cloud through
+  the host's Ollama, without the gateway, and sends the questions to a
+  hosted service, as OpenRouter would have. Reason: DeepSeek V4.1 Flash is
+  the default model and the gateway does not exist. Impact: spending is
+  limited only by the prepaid credits on the Ollama account, not by an
+  enforced cap; costs are read from token usage only; no personal data may
+  be sent.
 - **fred-deployment-factory, "the committed lock never points at a
   checkout".** Fred's libraries 4.6.13 are not on PyPI; `fred-pod`,
   `fred-core`, `fred-sdk` and `fred-runtime` come from the Fred repository
