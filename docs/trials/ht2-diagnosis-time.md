@@ -189,14 +189,80 @@ series, right after the server was started on this branch, took 2.7 s.
 Answers were read in the agent's message, which translated the class names
 into French; each one was mapped back to its class.
 
+### First call after a pause, measured apart (sprint 3, task F7)
+
+The tool now writes three times in the server log for each diagnosis:
+`in ... ms (download ..., inference ...)`. The download is the time to fetch
+the photo (from the folder, or from Knowledge Flow on the instance); the
+inference covers the preparation of the image and the model. The call log of
+`agritech.core` (`duration_ms`) also counts the time spent in the MCP library
+around the tool. The rest of the time seen by Fred (MCP session and network)
+is the latency shown by Fred minus this duration.
+
+**Local measure (Fatoumata's laptop, WSL, 16 CPUs, CPU inference).** Server
+started with `AGRITECH_PHOTO_DIR=downloads/ht2-val20`, called by
+`scripts/measure_ht2.py`; the first photo of each series is
+`cashew_anthracnose_anthracnose1628_.jpg`.
+
+| First call of the series | Download | Inference | Total (tool) |
+| --- | ---: | ---: | ---: |
+| Right after the server started (7 December) | 32 ms | 494 ms | 526 ms |
+| After about 18 hours without a call, server left running (9 December) | 11 ms | 600 ms | 611 ms |
+| Following calls, for comparison | 0 to 31 ms | 27 to 41 ms | 28 to 61 ms |
+
+These first calls are hidden by the two warm-up calls of `measure_ht2.py`;
+in Fred, no call warms the server up.
+
+**Instance (12 December, previous instance on Messan's machine).** Server
+started from this branch at 00:05:06; first call through the test agent
+Hortest at 00:11:25, on a photo of `ht2-measure`.
+
+| First call | Value |
+| --- | ---: |
+| Download from Knowledge Flow | 1,177 ms |
+| Inference | 1,519 ms |
+| Total of the tool | 2,696 ms |
+| Call log (`duration_ms`), MCP library included | 3,305 ms |
+| Latency shown by Fred | not noted |
+
+The server was stopped after this call, before the planned series (a pause of
+10 minutes, then four calls, three times): the following calls and the MCP
+session were not measured on the instance.
+
+**Warm-up trial (laptop, 20 and 24 December).** A warm-up at start-up was
+tried: one image through the model before the first call. First call right
+after start-up, photo `1628`, one run each:
+
+| Version | Inference of the first call |
+| --- | ---: |
+| No warm-up | 149 ms |
+| Plain grey image, 224 x 224, main thread | 126 ms |
+| Noise image, 400 x 400, in the inference thread | 125 ms |
+| Following calls, for comparison | 30 to 37 ms |
+
+No measurable gain on the laptop, so the warm-up is not kept. The remaining
+0.1 s of the first call is not explained.
+
+**Cause and limit.** The first call is slower for two measured reasons: the
+first run of the model (0.1 to 0.5 s on the laptop, 1.5 s on the instance),
+which comes back after a long pause (0.6 s after 18 hours on the laptop), and
+the first download from Knowledge Flow (1.2 s on the instance). About 0.6 s
+more is spent around the tool on the first call (call log minus tool total).
+The p95 stays under 5 s (3.6 s, measure of 5 December), with a small margin.
+Declared limit: the following calls, the pauses and the MCP session were not
+measured on the instance. Fred has since moved to a new machine
+(`fred-precision`): the measure is to be redone there, with the warm-up as
+the candidate fix, since the first run of the model costs more on the
+instance than on the laptop.
+
 ## Open points
 
 - **First call after a pause: 2.7 to 4.3 s**, against 0.3 to 1.2 s for the
-  following calls (and 7 s in the option A trial). The model is loaded when
-  the server starts, so the extra time is elsewhere: the first download from
-  Knowledge Flow, the opening of the MCP session or the first run of the
-  network. Still under 5 s here, but close: to measure apart in sprint 3, and
-  a warm-up call at start-up to consider.
+  following calls (and 7 s in the option A trial). Measured apart in sprint 3
+  (task F7, section above): the first run of the model and the first download
+  from Knowledge Flow are the two largest parts. A warm-up at start-up gave no
+  measurable gain on a laptop; to be tried on the new instance, where the
+  following calls and the MCP session are still to be measured.
 - `calibration.json` must be next to `best.pt` on the instance too:
   otherwise the model never answers `uncertain`, and the source cited in
   every answer ends with `not calibrated`.
