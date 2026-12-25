@@ -10,7 +10,7 @@ measure and are never used for training.
 | Location | `downloads/off-topic-train/<category>/`, out of Git (`downloads/` is ignored) |
 | Categories | `soil`, `other_plant`, `object`, `hand` |
 | Gathered on | 18 to 25 December 2026 |
-| To be used by | `agritech.data.prepare_data --ood-dir downloads/off-topic-train --ood-holdout-dir downloads/off-topic`; `hors_sujet` is split last, so the splits of the 22 crop classes do not change |
+| Used by | `agritech.data.prepare_data --ood-dir downloads/off-topic-train --ood-holdout-dir downloads/off-topic` (25 December 2026); `hors_sujet` is split last, and the rows of the 22 crop classes were checked identical to those of `data_ccmt` |
 | Measure photos kept apart | exact copies removed when chosen (MD5); near-copies checked against the 100 measure photos (below): 0 left |
 | Checked by eye | no leaf of the 4 crops, no face, no personal document |
 
@@ -26,6 +26,11 @@ measure and are never used for training.
 | `hand` | 10 | Photos taken by the team in the field, converted from HEIC to JPEG (location data removed) | CC BY 4.0 (team) | one scene per photo |
 | **Total** | **997** | | | |
 
+When the splits were made, `prepare_data` removed 5 exact duplicates found
+inside the source datasets (4 in HandGesture-5G, copies named `... 2.jpg`,
+and 1 in the groundnut dataset): 992 photos are used, 694 / 149 / 149 in the
+train, validation and test splits.
+
 ## Near-copies of the measure photos
 
 Each training photo was compared with the 100 measure photos using the
@@ -36,11 +41,11 @@ probably false alarms, since that dataset shows each leaf alone on a plain
 background. They were removed anyway and kept apart in
 `downloads/off-topic-train-removed/`. After removal: 0 near-copies.
 
-## Still to do (task F5, carried over)
+## Result
 
-- **Retraining** with 23 classes, **recalibration** (temperature and
-  threshold) and **measure** on the same 100 off-topic photos, compared with
-  the limit of 5 false diagnoses, the J1 rule of 90 % correct diagnoses kept.
+Retrained, recalibrated and measured on 25 December 2026: 3 false diagnoses
+on the 100 measure photos, against 19 before (CA-05 met). See
+`docs/trials/diagnosis-off-topic.md` and `docs/trials/diagnosis-calibration.md`.
 
 ## Limits
 

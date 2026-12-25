@@ -1,6 +1,6 @@
 # Diagnosis: calibration and "uncertain" threshold (EF-16)
 
-Owner: Fatoumata (team 2). Sprint 2, task F1.
+Owner: Fatoumata (team 2). Sprint 2, task F1; sprint 3, task F5.
 
 **Rule frozen at J1 (EF-16)**: the "not sure" threshold is set so that the
 diagnoses the model gives are right at least 90 % of the time on the
@@ -9,6 +9,10 @@ validation split.
 **Result: rule met.** On validation photos that were not used to set it, the
 diagnoses given are right **91.5 %** of the time; **19.8 %** of the photos get
 "uncertain". The locked test split was not opened.
+
+**Sprint 3 (task F5, 25 December 2026): rule met again.** The model retrained
+with a 23rd class, `hors_sujet`, was recalibrated the same way: **90.8 %**
+right among the diagnoses given, **22.1 %** "uncertain" (section "Sprint 3").
 
 ## Method
 
@@ -86,6 +90,63 @@ Reading:
 - Below 0.4 the bands hold few photos (3 to 45), so their points move a lot.
   These photos all get "uncertain" anyway.
 
+## Sprint 3: recalibration of the 23-class model (task F5)
+
+Task F5 retrained the last layer with a 23rd class, `hors_sujet`
+(`diagnosis-off-topic.md`). The model changed, so it was recalibrated with the
+same script and rule, on the new validation split: the same 3,656 crop photos
+plus 149 `hors_sujet` photos.
+
+| Setting | Sprint 2 (22 classes) | Sprint 3 (23 classes) |
+| --- | --- | --- |
+| Temperature T | 0.6963 | **0.6833** |
+| Threshold ("uncertain" below) | 0.6547 | **0.6386** |
+| Model sha256 | `da24a99f6d601c97...` | `fd710bd87b5c76b0...` (`runs/f5/best.pt`) |
+| Validation photos, fit half / check half | 1,829 / 1,827 | 1,910 / 1,895 |
+| `val.csv` sha256 | `8f0c7c591e6972eb...` | `893a348c2e212141...` |
+| Date | 1 December 2026 | 25 December 2026 |
+
+| Check half | Sprint 2 | Sprint 3 |
+| --- | --- | --- |
+| Accuracy on all photos (unchanged by T) | 84.4 % | 83.0 % |
+| **Right among the diagnoses given** | 91.5 % | **90.8 %** (rule: at least 90 %) |
+| **Share of "uncertain" answers** | 19.8 % | **22.1 %** |
+| Calibration error (ECE), before / after | 0.114 / 0.018 | 0.118 / **0.022** |
+
+Rule met on the check half: **yes**. The sprint 3 check half also holds
+`hors_sujet` photos: an answer `hors_sujet` on one of them counts as right,
+and on a crop photo as wrong.
+
+![Reliability before and after calibration, 23-class model](diagnosis-calibration-reliability-f5.svg)
+
+| Confidence band | Before: photos | Before: confidence / right | After: photos | After: confidence / right |
+| --- | ---: | --- | ---: | --- |
+| 0.1 to 0.2 | 11 | 17.8 % / 45.5 % | 0 | n/a |
+| 0.2 to 0.3 | 55 | 25.9 % / 36.4 % | 18 | 25.6 % / 38.9 % |
+| 0.3 to 0.4 | 153 | 35.3 % / 47.7 % | 62 | 35.9 % / 35.5 % |
+| 0.4 to 0.5 | 216 | 45.4 % / 67.1 % | 109 | 45.4 % / 54.1 % |
+| 0.5 to 0.6 | 213 | 55.3 % / 74.7 % | 177 | 54.9 % / 61.6 % |
+| 0.6 to 0.7 | 198 | 65.1 % / 81.8 % | 137 | 65.2 % / 62.0 % |
+| 0.7 to 0.8 | 212 | 74.7 % / 90.6 % | 178 | 74.8 % / 78.6 % |
+| 0.8 to 0.9 | 267 | 85.5 % / 95.1 % | 244 | 85.6 % / 85.7 % |
+| 0.9 to 1.0 | 570 | 95.8 % / 98.6 % | 970 | 97.7 % / 97.0 % |
+
+Reading:
+
+- T and the threshold move little: only the last layer was retrained.
+- The 23-class model hesitates a little more: 2.3 points more "uncertain",
+  and 0.7 point fewer right among the diagnoses given, still within the rule.
+- These values are in `runs/f5/calibration.json`, next to the new weights and
+  out of Git. The tool keeps the sprint 2 model and its values (`weights/`)
+  until the team replaces them.
+
+Reproduce (sprint 3):
+
+```bash
+uv run python -m agritech.diagnosis.calibration --data <data_f5> \
+  --model runs/f5/best.pt --out-dir runs/calibration-f5
+```
+
 ## Limits
 
 - **One threshold for all 22 classes.** Hard classes (tomato in particular)
@@ -94,8 +155,8 @@ Reading:
 - **CCMT photos only.** On real phone photos, which are larger and taken in
   other conditions, confidences may be less honest. A tomato leaf photographed
   by a team member was given `cassava_mosaic` at 32 % before calibration.
-- **The values belong to this model.** Any new training (fine-tuning,
-  off-topic class of task F2) needs a new calibration.
+- **The values belong to one model.** Any new training needs a new
+  calibration, as done in sprint 3 for the 23-class model.
 - The validation split was also used to choose the best epoch of `run1`; the
   check half still was never used to set T or the threshold.
 
