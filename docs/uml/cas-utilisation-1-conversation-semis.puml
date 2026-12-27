@@ -29,7 +29,7 @@ rectangle "Plateforme Agritech-2028" {
   }
 }
 
-actor "Fournisseur de modèle\nde langage (LiteLLM)" as LLM <<système>>
+actor "Fournisseur de modèle\nde langage (Mistral, appelé\ndirectement par Fred)" as LLM <<système>>
 actor "Pluie et climat\n(CHIRPS, indices océans)" as Climat <<système>>
 actor "Sols\n(iSDAsoil)" as Sol <<système>>
 actor "Météo\n(Open-Meteo)" as Meteo <<système>>

@@ -31,10 +31,13 @@ hide empty methods
 hide empty fields
 ' Statut de chaque classe dans le dépôt (pre-integration, 1er décembre 2026) :
 ' implémenté = fusionné ; en revue = PR ouverte ; prévu = carte Jira ou CDC.
+' repli, non déployé = solution de repli d'un ADR, pas prévue aujourd'hui.
 skinparam class {
   BackgroundColor<<en revue>> #DDEEFF
   BackgroundColor<<prévu>> #EEEEEE
   BorderStyle<<prévu>> dashed
+  BackgroundColor<<repli, non déployé>> #FFE8D0
+  BorderStyle<<repli, non déployé>> dashed
   BackgroundColor<<exploratoire>> #F3E8FF
   BorderStyle<<exploratoire>> dashed
   BackgroundColor<<externe>> #E8F5E9

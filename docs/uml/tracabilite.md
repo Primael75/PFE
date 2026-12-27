@@ -31,6 +31,8 @@ Statuts utilisés dans les diagrammes et les tableaux :
 - **implémenté** : fusionné dans `pre-integration` ;
 - **en revue** : PR ouverte ;
 - **prévu** : carte Jira ou exigence du cahier des charges, pas encore de code ;
+- **repli, non déployé** : solution de repli retenue par un ADR, pas prévue
+  tant que sa condition n'est pas remplie ;
 - **exploratoire** : axe 4, hors des trois axes de l'ADR-0001 ;
 - **externe** : composant réutilisé tel quel ;
 - **hors périmètre** : retiré par une décision écrite (compte rendu J1).
@@ -48,7 +50,7 @@ spécialisations).
 | Conseiller agricole (Aïcha) | primaire | Persona primaire, section 2.2 |
 | Chargé d'études (Mathieu) | primaire | Persona secondaire, utilisateur de l'API (section 1.4) |
 | Équipe projet | primaire | Section 3.7 : administration, chargement des fiches, essais du drone |
-| Fournisseur de modèle de langage (via LiteLLM) | secondaire | ADR-0002 |
+| Fournisseur de modèle de langage (Mistral, appelé directement par Fred) | secondaire | ADR-0002 |
 | Pluie et climat (CHIRPS, indices océans) | secondaire | Section 3.3, sources [14] |
 | Sols (iSDAsoil) | secondaire | Source [15] |
 | Météo (Open-Meteo) | secondaire | Source [23] |
@@ -79,7 +81,7 @@ spécialisations).
 | CU-17 | Ajouter une zone par son seul profil | Chargé d'études | - | BU-11 | EF-01 | CA-01 | implémenté : `config/zones/zone-a.yaml`, `ZoneProfile` ; zone B non décidée |
 | CU-18 | Comparer un modèle à sa méthode de référence | Chargé d'études | - | BU-12 | EF-02, ENF-12 | CA-03, CA-07, CA-14 | prévu |
 | CU-19 | Appeler un outil MCP sans agent | Chargé d'études | - | BU-12 | EF-06, ENF-08 | CA-13 | implémenté : `scripts/call_onset_date.py` |
-| CU-20 | Configurer le fournisseur de modèle et le plafond | Équipe projet | - | - | ENF-07, ENF-08 | CA-12 | prévu : passerelle LiteLLM (PFE-21) |
+| CU-20 | Configurer le fournisseur de modèle et le plafond | Équipe projet | - | - | ENF-07, ENF-08 | CA-12 | repli de l'ADR-0002, non déployé : passerelle LiteLLM (PFE-21) |
 | CU-21 | Consulter le journal des appels | Chargé d'études, Équipe projet | - | BU-08 | ENF-13 | CA-12 | prévu : journal des appels (PFE-22) |
 | CU-22 | Charger les fiches phytosanitaires | Équipe projet | - | BU-05 | EF-18 | CA-06 | prévu : chargement dans Fred (PFE-34) |
 | CU-23 | Lire l'état du drone simulé | Équipe projet | - | - | OS-7, ENF-01, ENF-11 | - | essai validé (PFE-40) ; ADR-0004 en cours (PFE-41) |
@@ -169,7 +171,7 @@ Exigences non fonctionnelles portées par une classe :
 | EmbeddedAgent | 2 | `src/agritech/embedded/` | exploratoire |
 | Question, Answer | 2 | conversations de Fred | prévu |
 | ToolCallLog | 2 | `src/agritech/core/` | prévu |
-| ModelGateway | 2 | passerelle LiteLLM | prévu |
+| ModelGateway | 2 | passerelle LiteLLM | repli de l'ADR-0002, non déployé |
 | PlantHealthSheet | 2 | `docs/plant-health/*.md` (en-tête YAML) | implémenté |
 | McpServer | 3 | `FastMCP` dans chaque `mcp_server.py` | implémenté |
 | SowingServer | 3 | `src/agritech/sowing/mcp_server.py` | implémenté |
