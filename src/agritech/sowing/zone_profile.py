@@ -7,6 +7,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from agritech.core.tool_output import Source
+from agritech.sowing.date_check import CropCycle, SeasonEnd
 from agritech.sowing.onset import OnsetCriterion
 from agritech.sowing.window import WindowSettings
 
@@ -49,6 +50,13 @@ class ZoneProfile(BaseModel):
     boundaries_file: str
     sowing_window: WindowSettings
     crop_suitability: SuitabilitySettings | None = None
+    season_end: SeasonEnd | None = None
+    crops: tuple[CropCycle, ...] = ()
+
+    def find_crop(self, name: str) -> CropCycle | None:
+        """Crop of the profile by id, ignoring case ("Maize" -> maize)."""
+        wanted = name.strip().casefold()
+        return next((c for c in self.crops if c.id == wanted), None)
 
     def find_commune(self, name: str) -> str | None:
         """Commune as spelled in the profile, ignoring case ("kandi" -> "Kandi")."""
@@ -71,6 +79,11 @@ def load_zone_profile(path: Path = DEFAULT_PROFILE) -> ZoneProfile:
         boundaries_file=raw["sources"]["boundaries"]["file"],
         sowing_window=_window_settings(raw),
         crop_suitability=_suitability_settings(raw),
+        season_end=SeasonEnd(**raw["season_end"]) if "season_end" in raw else None,
+        crops=tuple(
+            CropCycle(id=c["id"], cycle_days=c["cycle_days"], source=c["source"])
+            for c in raw.get("crops", [])
+        ),
     )
 
 

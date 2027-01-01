@@ -81,6 +81,18 @@ sowing_window:
     window_threshold_mm: 20
     max_dry_spell_days: 20
 
+# End of the rains, to judge a proposed sowing date against the crop cycle
+# (EF-10). Sivakumar (1988), p. 298: "The date of ending of rains (Y) is
+# taken as that date after 1 September following which no rain occurs over a
+# period of 20 days." "No rain" is read as a day below 1 mm, the dry day of
+# onset_criterion: CHIRPS gives small non-zero amounts on dry days.
+season_end:
+  name: sivakumar_1988
+  reference: Sivakumar M.V.K. (1988), Agricultural and Forest Meteorology 42(4), 295-305, p. 298
+  search_from: {month: 9, day: 1}
+  dry_days: 20
+  dry_day_mm: 1.0
+
 # Crop suitability at a point (EF-12): the place side of the EcoCrop model.
 # The crop side, the EcoCrop ranges, is config/crops/ecocrop.yaml. Files are
 # prepared once by the scripts named below, outside Git, in

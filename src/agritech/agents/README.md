@@ -21,12 +21,14 @@ Platform (Messan) for the pod; each axis team owns its agent folder
 
 Sprint 3, task M9: the pod and one test agent, `agritech.test.markets`,
 which calls `market_prices` to prove that an agent of the pod reaches an
-Agritech MCP server through Fred. The axis agents (Markets: M10) and the
-coordinator (M9b) come next.
+Agritech MCP server through Fred. Task A5: the Sowing agent. The other axis
+agents (Markets: M10) and the coordinator (M9b) come next.
 
 | Agent | Folder | MCP server (id) | Tools |
 | --- | --- | --- | --- |
 | `agritech.test.markets` | `test_agent/` | `mcp-agritech-markets` | `market_prices`, `net_price` |
+| `agritech.sowing` | `sowing/` | `mcp-agritech-sowing` | `onset_date`, `sowing_window`, `sowing_date_check`, `crop_suitability` |
+| | | `mcp-agritech-weather` | `weather_forecast` |
 
 ## Layout
 
@@ -117,6 +119,13 @@ fred-deployment-factory (branch `swift`):
 # The folder holds the WFP price file (docs/data/wfp-prices-benin.md).
 export AGRITECH_PRICES_DIR=<folder>
 uv run uvicorn agritech.markets.mcp_server:create_app --factory --host 0.0.0.0 --port 8002
+
+# Sowing agent: the Sowing server (about two minutes of start-up computation,
+# src/agritech/sowing/README.md) and the weather server.
+export AGRITECH_CHIRPS_DIR=<folder> AGRITECH_BOUNDARIES_DIR=<folder>
+export AGRITECH_RAINFALL_CSV=<file> AGRITECH_SUITABILITY_DIR=<folder>
+uv run --group rainfall uvicorn agritech.sowing.mcp_server:create_app --factory --host 0.0.0.0 --port 8003
+uv run uvicorn agritech.sowing.weather_mcp_server:create_app --factory --host 0.0.0.0 --port 8004
 
 # From the factory: build the image, provision the identity, deploy the pod
 make k3d-app DIR=~/projet/PFE

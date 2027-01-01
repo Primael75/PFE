@@ -18,8 +18,10 @@ Commune maps and season onset dates, to team 3.
   Domain code, no I/O.
 - `suitability.py`: EcoCrop score of the four crops at a place, and its
   limiting factor. Domain code, reads only `config/crops/ecocrop.yaml`.
-- `mcp_server.py`: the MCP tools `onset_date`, `sowing_window` and
-  `crop_suitability` (below).
+- `date_check.py`: a sowing date proposed by the user against the window
+  and the end of the rains. Domain code, no I/O.
+- `mcp_server.py`: the MCP tools `onset_date`, `sowing_window`,
+  `sowing_date_check` and `crop_suitability` (below).
 - `weather.py`, `weather_mcp_server.py`: the MCP tool `weather_forecast`
   (EF-14, below), owned by Kelyan (team 2).
 
@@ -301,6 +303,94 @@ Computed on 2026-12-05 (CHIRPS v3, 1981-2010):
   weather: a start, an end and risks would otherwise be told apart only by
   their unit.
 - **A list** in `structured_content`, as the sprint 2 plan allows.
+- No deviation from an ADR.
+
+## Tool `sowing_date_check` (EF-10)
+
+A sowing date proposed by the user, judged on the same past rainfall as the
+window (1981-2010): is it a false start, and does the crop cycle end before
+the rains do? The Sowing agent needs it to evaluate a date and to relate
+the end of the useful season to the crop cycle without computing a figure
+itself.
+
+### Rules (zone profile)
+
+| Finding | Rule | Profile |
+| --- | --- | --- |
+| False-start risk | as `sowing_window`: share of years with a dry run of more than 7 days in the 30 days from the date, 95 % Wilson range | `sowing_window` |
+| Position | before, in or after the window of the commune | `sowing_window` |
+| Crop cycle | `cycle_days` of the crop, and its end: the date plus the cycle | `crops` |
+| End of the rains | Sivakumar (1988), p. 298: "the date after 1 September following which no rain occurs over a period of 20 days"; "no rain" read as a day below 1 mm, the dry day of the onset criterion; median over the years (nearest rank) | `season_end` |
+| Margin | median end of the rains minus the end of the cycle, in days; negative when the cycle ends after the rains | |
+| Cycle within the season | share of years in which the cycle ended on or before that year's end of the rains, 95 % Wilson range | |
+
+The end of the rains is computed by a plain loop, not by xclim: the rule
+is one test per day, checked by hand in `tests/sowing/test_date_check.py`
+(six built years, and one proposed date on three built years).
+
+### Inputs
+
+| Name | Type | Example | Rule |
+| --- | --- | --- | --- |
+| `commune` | text | `"Parakou"` | a commune of the zone profile; case is ignored |
+| `day` | text | `"05-20"` | `MM-DD`, or `YYYY-MM-DD` with the year ignored |
+| `crop` | text | `"maize"` | a crop of the zone profile: maize, sorghum, cowpea, cassava |
+
+### Output
+
+A list of `DateCheckValue` (a `SourcedValue` with `kind`), in
+`structured_content.values`:
+
+| `kind` | Example (Parakou, maize, 05-05) | `unit` |
+| --- | --- | --- |
+| `risk` | `6.7` (range 1.8 to 21.3) | `%` |
+| `position` | `in the window (05-05 to 05-13)` | `label` |
+| `cycle_days` | `120` | `days` |
+| `cycle_end` | `09-02` (`03-06 of the next year` for cassava) | `month-day` |
+| `season_end` | `10-31` | `month-day` |
+| `margin_days` | `59` | `days` |
+| `cycle_within_season` | `100.0` (range 88.6 to 100.0) | `%` |
+
+The text says "historical, not a forecast". Errors (`is_error`): a commune
+or a crop outside the profile, a day that is not a date, a commune without
+the daily rainfall of the reference years.
+
+### Example
+
+On the real Parakou sample (`AGRITECH_RAINFALL_CSV` set to
+`tests/sowing/data/rainfall_parakou_1981_2010.csv`), checked on 2026-12-20:
+
+| Proposed | Risk | Position | Cycle ends | End of rains | Margin | Cycle within season |
+| --- | ---: | --- | --- | --- | ---: | ---: |
+| maize, 05-05 | 6.7 % | in the window | 09-02 | 10-31 | 59 | 100.0 % |
+| maize, 06-20 | 10.0 % | after | 10-18 | 10-31 | 13 | 93.3 % |
+| cowpea, 04-20 | 13.3 % | before | 07-19 | 10-31 | 104 | 100.0 % |
+| sorghum, 07-15 | 0.0 % | after | 11-22 | 10-31 | -22 | 3.3 % |
+| cassava, 05-10 | 6.7 % | in the window | 03-06 of the next year | 10-31 | -126 | 0.0 % |
+
+### Response time (ENF-01, limit 3 s)
+
+0.04 to 0.05 s once the commune's window is computed, which the server
+does at start-up for every commune; the first call of a commune not
+computed yet takes the window's computation (about 4 s, 9 s on the first
+xclim call of a cold process).
+
+### Limits
+
+- **One end of the rains for every crop:** the rule says when the rains
+  stop, not when the soil runs dry; a crop finishing on stored water after
+  the rains is not seen.
+- **Cassava** stays in the field through the dry season by design: a
+  negative margin is expected and does not mean failure.
+- **Cycle from the zone profile** (FAO sheets), not from the variety the
+  farmer sows; varieties of northern Benin may be shorter.
+- **Thirty years:** one year is 3.3 %, as for the window.
+
+### Deviations from the template
+
+- **One more field** (`kind`), as `WindowValue`: the findings would
+  otherwise be told apart only by their unit.
+- **A list** in `structured_content`, as `sowing_window`.
 - No deviation from an ADR.
 
 ## Tool `crop_suitability` (EF-12)
