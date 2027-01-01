@@ -134,7 +134,14 @@ def split_clusters(
     for c, lab in dominant.items():
         by_class[lab].append(c)
     assign = {}
-    for _lab, clusters in sorted(by_class.items()):
+
+    def order(item):
+        # hors_sujet last: the 22 crop classes draw from rng in the same order
+        # as before, so their train/val/test splits do not change.
+        label = item[0]
+        return (label == OOD_LABEL, label)
+
+    for _lab, clusters in sorted(by_class.items(), key=order):
         rng.shuffle(clusters)
         total = sum(len(by_cluster[c]) for c in clusters)
         n_test, n_val = test_frac * total, val_frac * total

@@ -1,0 +1,63 @@
+{
+  "translate": {
+    "1": {
+      "source_text": "Semez le maïs après les premières pluies.",
+      "target_text": "Mi dó nǔkún lɛ́ɛ hwenu e jǐ ɖaxó lɛ jɛ ayǐ gbɔn é.",
+      "translator": "local",
+      "audio_base64": "(removed)",
+      "audio_mime": "audio/wav",
+      "audio_error": null,
+      "hints": [],
+      "source_lang": "fr",
+      "target_lang": "fon"
+    },
+    "4": {
+      "source_text": "Le prix du maïs à Parakou est de 245 francs CFA le kilo.",
+      "target_text": "Fɛ̌n ɔ́ sín xɔ ɖò Parakou ɔ́ nyí CFA 245 dó kilo ɖokpo.",
+      "translator": "local",
+      "audio_base64": "(removed)",
+      "audio_mime": "audio/wav",
+      "audio_error": null,
+      "hints": [],
+      "source_lang": "fr",
+      "target_lang": "fon"
+    },
+    "5": {
+      "source_text": "Semez entre le 15 mai et le 10 juin.",
+      "target_text": "Wě nǔkún sín azǎn 15gɔ́nmɛ káká yi jɛ azǎn 10kɔ́kànwá ɔ mɛ.",
+      "translator": "local",
+      "audio_base64": "(removed)",
+      "audio_mime": "audio/wav",
+      "audio_error": null,
+      "hints": [],
+      "source_lang": "fr",
+      "target_lang": "fon"
+    },
+    "7": {
+      "source_text": "Il risque de ne pas pleuvoir pendant 7 jours après le semis.",
+      "target_text": "È sixu ɖɔ jǐ kún ná ja nú azǎn tɛ́nwe ó ɖò gblé ɔ gudo.",
+      "translator": "local",
+      "audio_base64": "(removed)",
+      "audio_mime": "audio/wav",
+      "audio_error": null,
+      "hints": [],
+      "source_lang": "fr",
+      "target_lang": "fon"
+    },
+    "10": {
+      "source_text": "Si vous vendez 500 kilos de maïs à Malanville maintenant, vous gagnerez entre 90 000 et 110 000 francs CFA après le transport.",
+      "target_text": "Nú a na sɛ̀n azɔ̌kwín kilo 500 dó Malanville din ɔ́,  a na mɔ akwɛ CFA 90.000 kpo 110.000 kpo ɖò yiyi gudo.",
+      "translator": "local",
+      "audio_base64": "(removed)",
+      "audio_mime": "audio/wav",
+      "audio_error": null,
+      "hints": [],
+      "source_lang": "fr",
+      "target_lang": "fon"
+    }
+  },
+  "speak": {
+    "audio_base64": "(removed)",
+    "audio_mime": "audio/wav"
+  }
+}

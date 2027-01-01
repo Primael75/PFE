@@ -74,14 +74,34 @@ state it and plan a fallback (French text only) when the API is unreachable.
   3 seconds, the ENF-01 limit for a tool. The language tool should not wait
   for the voice before giving the text, or should read the translated text
   with `/api/speak`, which answers in under a second.
-- **Meaning not checked**: no Fon speaker in the team checked the
-  translations. Before the agents use them, a native speaker should check at
-  least these 10 sentences, in particular the crop and pest names (sentence 9
-  keeps the French word "manioc").
+- **Meaning not checked during the trial**: no Fon speaker checked the
+  translations on 2 December. The review was done on 18 December 2026: see
+  "Review by a Fon speaker" below.
 - **Figures**: numbers stay as digits (`245`, `500`, `90.000`); `90 000`
   became `90.000`, with a dot as thousands separator. Whether the voice reads
   them correctly in Fon was not checked.
 - **Reverse direction** (Fon to French): not tested; the exact value of
   `direction` is still unknown.
 - **One run, one connection**: 13 calls on one evening; no load test.
- 
+
+## Review by a Fon speaker
+
+Reviewer: Messan (AZINNONGBE Primael), Fon speaker. Date: 18 December 2026.
+Text from the table above; voice regenerated with /api/speak on 18 December 2026.
+
+| N° | Meaning of the text | Voice | Note |
+| --- | --- | --- | --- |
+| 1 | correct | correct | |
+| 2 | partly correct, understandable | correct | "manioc" not rendered, "plants" rendered as trees |
+| 3 | partly correct | correct | "chenille légionnaire" rendered as "military pig" |
+| 4 | correct | figure misread | 245 badly pronounced |
+| 5 | partly correct | figures misread | the months (May, June) are not in the Fon text |
+| 6 | wrong | correct | the Fon says "never give work to a city worker" instead of "never use a product without a technician's advice" |
+| 7 | correct | correct | "tɛ́nwe" means 7 and is well pronounced |
+| 8 | correct | correct | |
+| 9 | correct | correct | |
+| 10 | correct apart from the figures | figures not judged, the rest correct | the reviewer does not know these numbers (500, 90.000, 110.000) in Fon |
+
+gbetche version on 18 December 2026: `/api/status` gives none;
+`https://gbetche.tech/openapi.json` gives `0.1.0`, which is also the default
+of FastAPI, the framework it uses, so it may not change with an update.
